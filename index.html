@@ -88,6 +88,11 @@
       box-shadow: 0 0 65px rgba(0, 0, 0, 1), inset 1px 0 0 rgba(255, 255, 255, 0.1);
       perspective: 1800px;
     }
+    .main-locker.open {
+      background: #000000;
+      border-color: #000000;
+      box-shadow: none;
+    }
 
     .locker-interior {
       position: relative;
@@ -95,6 +100,9 @@
       height: 100%;
       background: linear-gradient(90deg, rgba(0,0,0,0.88) 0%, #101216 14%, #181b21 50%, #101216 86%, rgba(0,0,0,0.88) 100%);
       overflow: hidden;
+    }
+    .main-locker.open .locker-interior {
+      background: #000000;
     }
 
     .surface-custom-img {
@@ -114,6 +122,9 @@
       grid-template-rows: 1fr 2.6fr 1fr;
       pointer-events: none;
       z-index: 1;
+    }
+    .main-locker.open .shelf-grid {
+      display: none;
     }
 
     .shelf-slot {
@@ -142,7 +153,8 @@
 
     .prop-item {
       position: absolute;
-      transform: translate(-50%, -50%);
+      transform: translate(-50%, -50%) rotate(var(--prop-rotate, 0deg));
+      transform-origin: center center;
       background: transparent;
       border: none;
       padding: 0;
@@ -180,7 +192,11 @@
       z-index: 20;
       cursor: pointer;
     }
-    .main-locker.open .locker-door { transform: rotateY(112deg); }
+    .main-locker.open .locker-door {
+      transform: rotateY(112deg);
+      opacity: 0;
+      pointer-events: none;
+    }
 
     .door-face {
       position: absolute;
@@ -483,6 +499,13 @@
         <button id="propSizeIncBtn" type="button" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">+</button>
         <span id="propSizeVal" class="text-[11px] text-zinc-300 w-9 text-right">40%</span>
       </div>
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] text-zinc-400 shrink-0">기울기</span>
+        <button id="propRotDecBtn" type="button" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">↺</button>
+        <input id="propRotRange" type="range" min="-180" max="180" value="0" class="flex-1 accent-amber-400 cursor-pointer" />
+        <button id="propRotIncBtn" type="button" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">↻</button>
+        <span id="propRotVal" class="text-[11px] text-zinc-300 w-10 text-right">0°</span>
+      </div>
     </div>
 
     <div class="main-locker" id="mainLocker">
@@ -692,13 +715,14 @@
       },
       pocketHotspots: { left: { x: 8, y: 38, w: 36, h: 44 }, right: { x: 56, y: 38, w: 36, h: 44 } },
       pockets: { phoneImg: null, phoneUrl: '', walletImg: null, walletText: '학생증과 접힌 영수증이 들어 있다.', noteImg: null },
-      items: [{ id: 'coat-main', name: '외투', shelf: 'mid', x: 50, y: 48, width: 64, z: 10, img: defaultSVGs.coat, actionType: 'pocket_zoom', payload: '', isCoat: true }]
+      items: [{ id: 'coat-main', name: '외투', shelf: 'mid', x: 50, y: 48, width: 64, rotate: 0, z: 10, img: defaultSVGs.coat, actionType: 'pocket_zoom', payload: '', isCoat: true }]
     };
 
     function normalizeState(parsed) {
       const base = JSON.parse(JSON.stringify(defaultState));
       if (!parsed || typeof parsed !== 'object') return base;
-      const items = Array.isArray(parsed.items) && parsed.items.length ? parsed.items : base.items;
+      const rawItems = Array.isArray(parsed.items) && parsed.items.length ? parsed.items : base.items;
+      const items = rawItems.map((it) => ({ ...it, rotate: Number(it?.rotate || 0) }));
       return {
         ...base, ...parsed,
         surfaceTransforms: { ...base.surfaceTransforms, ...(parsed.surfaceTransforms || {}) },
@@ -776,7 +800,7 @@
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-          const maxSide = 900;
+          const maxSide = 512;
           let { width, height } = img;
           if (width > maxSide || height > maxSide) {
             if (width >= height) {
@@ -791,8 +815,20 @@
           canvas.width = width;
           canvas.height = height;
           const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, width, height);
           ctx.drawImage(img, 0, 0, width, height);
-          cb(canvas.toDataURL('image/jpeg', 0.72));
+          const isPngLike = file.type === 'image/png' || file.type === 'image/webp' || file.type === 'image/gif';
+          if (isPngLike) {
+            const pngUrl = canvas.toDataURL('image/png');
+            if (pngUrl.length > 350_000) {
+              const webpUrl = canvas.toDataURL('image/webp', 0.72);
+              cb(webpUrl.startsWith('data:image/webp') ? webpUrl : pngUrl);
+            } else {
+              cb(pngUrl);
+            }
+          } else {
+            cb(canvas.toDataURL('image/jpeg', 0.72));
+          }
         };
         img.src = reader.result;
       };
@@ -868,7 +904,13 @@
         btn.type = 'button';
         btn.className = 'prop-item';
         btn.dataset.propId = item.id;
-        Object.assign(btn.style, { left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, zIndex: String(item.z || 10) });
+        Object.assign(btn.style, {
+          left: `${item.x}%`,
+          top: `${item.y}%`,
+          width: `${item.width}%`,
+          zIndex: String(item.z || 10),
+          '--prop-rotate': `${Number(item.rotate || 0)}deg`
+        });
         if (isDragMode) btn.classList.add('dragging-active');
         if (isDragMode && selectedItemId === item.id) btn.classList.add('selected-prop');
 
@@ -912,9 +954,12 @@
       const item = isDragMode && selectedItemId ? state.items.find((i) => i.id === selectedItemId) : null;
       selectedPropBar.classList.toggle('hidden', !item);
       if (!item) return;
+      const rot = Number(item.rotate || 0);
       document.getElementById('selectedPropName').textContent = item.name;
       document.getElementById('propSizeRange').value = item.width;
       document.getElementById('propSizeVal').textContent = `${Math.round(item.width)}%`;
+      document.getElementById('propRotRange').value = rot;
+      document.getElementById('propRotVal').textContent = `${Math.round(rot)}°`;
     }
 
     document.getElementById('propSizeRange').addEventListener('input', (e) => {
@@ -937,6 +982,29 @@
     }
     document.getElementById('propSizeDecBtn').addEventListener('click', () => nudgeSelectedSize(-4));
     document.getElementById('propSizeIncBtn').addEventListener('click', () => nudgeSelectedSize(4));
+
+    document.getElementById('propRotRange').addEventListener('input', (e) => {
+      const item = state.items.find((i) => i.id === selectedItemId);
+      if (!item) return;
+      item.rotate = Number(e.target.value);
+      document.getElementById('propRotVal').textContent = `${item.rotate}°`;
+      const el = freePropsLayer.querySelector(`[data-prop-id="${item.id}"]`);
+      if (el) el.style.setProperty('--prop-rotate', `${item.rotate}deg`);
+      saveState();
+    });
+    function nudgeSelectedRotate(delta) {
+      const item = state.items.find((i) => i.id === selectedItemId);
+      if (!item) return;
+      const next = Math.max(-180, Math.min(180, Number(item.rotate || 0) + delta));
+      item.rotate = next;
+      updateSelectedBar();
+      const el = freePropsLayer.querySelector(`[data-prop-id="${item.id}"]`);
+      if (el) el.style.setProperty('--prop-rotate', `${next}deg`);
+      saveState();
+    }
+    document.getElementById('propRotDecBtn').addEventListener('click', () => nudgeSelectedRotate(-5));
+    document.getElementById('propRotIncBtn').addEventListener('click', () => nudgeSelectedRotate(5));
+
     document.getElementById('bringForwardBtn').addEventListener('click', () => {
       const item = state.items.find((i) => i.id === selectedItemId);
       if (!item) return;
@@ -1000,6 +1068,7 @@
         const card = document.createElement('div');
         card.className = 'p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5';
         const urlVal = item.img && item.img.startsWith('http') ? item.img : '';
+        const rotVal = Number(item.rotate || 0);
         card.innerHTML = `
           <div class="flex items-center gap-2">
             <input type="text" value="${item.name}" data-idx="${idx}" data-field="name" class="flex-1 bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100" />
@@ -1027,13 +1096,18 @@
             <input type="range" min="10" max="130" value="${item.width}" data-idx="${idx}" data-field="width" class="flex-1 accent-amber-400" />
             <span class="w-9 text-right">${Math.round(item.width)}%</span>
           </div>
+          <div class="flex items-center gap-2 text-[11px] text-zinc-400">
+            <span>기울기</span>
+            <input type="range" min="-180" max="180" value="${rotVal}" data-idx="${idx}" data-field="rotate" class="flex-1 accent-amber-400" />
+            <span class="w-10 text-right">${Math.round(rotVal)}°</span>
+          </div>
         `;
         container.appendChild(card);
       });
     }
 
     document.getElementById('addItemBtn').addEventListener('click', () => {
-      state.items.push({ id: 'item-' + Date.now(), name: '새 소지품', shelf: 'top', x: 50, y: 25, width: 30, z: state.items.length + 10, img: '', actionType: 'text', payload: '여기에 서사를 적어주세요.', isCoat: false });
+      state.items.push({ id: 'item-' + Date.now(), name: '새 소지품', shelf: 'top', x: 50, y: 25, width: 30, rotate: 0, z: state.items.length + 10, img: '', actionType: 'text', payload: '여기에 서사를 적어주세요.', isCoat: false });
       saveState(true); renderAll();
     });
     document.getElementById('adminItemList').addEventListener('click', (e) => {
@@ -1043,12 +1117,16 @@
     document.getElementById('adminItemList').addEventListener('input', (e) => {
       const idx = e.target.getAttribute('data-idx'), field = e.target.getAttribute('data-field');
       if (idx === null || !field) return;
-      const val = field === 'width' ? Number(e.target.value) : e.target.value;
+      const val = (field === 'width' || field === 'rotate') ? Number(e.target.value) : e.target.value;
       state.items[idx][field] = val;
       if (field === 'width') {
         if (e.target.nextElementSibling) e.target.nextElementSibling.textContent = `${val}%`;
         const el = freePropsLayer.querySelector(`[data-prop-id="${state.items[idx].id}"]`);
         if (el) el.style.width = `${val}%`;
+      } else if (field === 'rotate') {
+        if (e.target.nextElementSibling) e.target.nextElementSibling.textContent = `${val}°`;
+        const el = freePropsLayer.querySelector(`[data-prop-id="${state.items[idx].id}"]`);
+        if (el) el.style.setProperty('--prop-rotate', `${val}deg`);
       } else if (field === 'img') {
         const el = freePropsLayer.querySelector(`[data-prop-id="${state.items[idx].id}"] img`);
         if (el && val) el.src = val;
