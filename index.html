@@ -43,6 +43,22 @@
       perspective: 1800px;
     }
 
+    .sync-badge {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 60;
+      background: rgba(15, 17, 21, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #a1a1aa;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 10px;
+      pointer-events: none;
+    }
+    .sync-badge.ok { color: #86efac; border-color: rgba(74, 222, 128, 0.35); }
+    .sync-badge.err { color: #fca5a5; border-color: rgba(248, 113, 113, 0.45); }
+
     .top-controls {
       position: fixed;
       top: 12px;
@@ -121,9 +137,7 @@
       border-bottom: 9px solid #2a2e36;
       box-shadow: inset 0 14px 28px rgba(0, 0, 0, 0.78), 0 4px 10px rgba(0, 0, 0, 0.55);
     }
-    .shelf-slot:last-child {
-      border-bottom: none;
-    }
+    .shelf-slot:last-child { border-bottom: none; }
 
     .hanging-rod {
       position: absolute;
@@ -182,9 +196,7 @@
       z-index: 20;
       cursor: pointer;
     }
-    .main-locker.open .locker-door {
-      transform: rotateY(112deg);
-    }
+    .main-locker.open .locker-door { transform: rotateY(112deg); }
 
     .door-face {
       position: absolute;
@@ -372,11 +384,7 @@
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.8);
       cursor: pointer;
     }
-    .pocket-chip img {
-      width: 48px;
-      height: 48px;
-      object-fit: contain;
-    }
+    .pocket-chip img { width: 48px; height: 48px; object-fit: contain; }
 
     .dialogue-backdrop {
       position: fixed;
@@ -468,6 +476,8 @@
 </head>
 <body>
   <div class="locker-stage">
+    <div id="syncBadge" class="sync-badge">DB 연결 중…</div>
+
     <div class="top-controls">
       <button id="closeLockerBtn" type="button" class="subtle-btn hidden">문 닫기</button>
       <button id="toggleDragBtn" type="button" class="subtle-btn hidden">위치 이동 OFF</button>
@@ -496,43 +506,30 @@
     <div class="main-locker" id="mainLocker">
       <div class="locker-interior" id="lockerInterior">
         <img id="customInteriorImg" class="surface-custom-img hidden" alt="" />
-
         <div class="shelf-grid">
           <div class="shelf-slot" data-shelf="top"></div>
-          <div class="shelf-slot" data-shelf="mid">
-            <div class="hanging-rod"></div>
-          </div>
+          <div class="shelf-slot" data-shelf="mid"><div class="hanging-rod"></div></div>
           <div class="shelf-slot" data-shelf="bot"></div>
         </div>
-
         <div class="free-props-layer" id="freePropsLayer"></div>
       </div>
 
       <div class="locker-door" id="lockerDoor" role="button" tabindex="0" aria-label="정윤오 락커 문">
         <div class="door-face door-front">
           <img id="customDoorImg" class="surface-custom-img hidden" alt="" />
-
           <div class="w-full flex flex-col items-center relative z-10 door-decor">
             <div class="vent-group">
               <div class="vent-slat"></div><div class="vent-slat"></div><div class="vent-slat"></div>
               <div class="vent-slat"></div><div class="vent-slat"></div><div class="vent-slat"></div>
             </div>
-            <div class="nameplate-holder">
-              <div class="nameplate-label">정윤오</div>
-            </div>
+            <div class="nameplate-holder"><div class="nameplate-label">정윤오</div></div>
           </div>
-
-          <div class="lock-assembly">
-            <div class="dial-lock"></div>
-            <div class="pull-handle"></div>
-          </div>
-
+          <div class="lock-assembly"><div class="dial-lock"></div><div class="pull-handle"></div></div>
           <div class="vent-group relative z-10 door-decor">
             <div class="vent-slat"></div><div class="vent-slat"></div><div class="vent-slat"></div>
             <div class="vent-slat"></div><div class="vent-slat"></div>
           </div>
         </div>
-
         <div class="door-face door-back">
           <img id="customDoorBackImg" class="surface-custom-img hidden" alt="" />
         </div>
@@ -543,39 +540,23 @@
   <div class="pocket-overlay" id="pocketOverlay">
     <div class="pocket-frame" id="pocketFrame">
       <img id="coatZoomBgImg" class="surface-custom-img hidden" alt="" />
-      <div id="coatDefaultGuide" class="absolute inset-0 flex items-center justify-center text-zinc-500 text-xs pointer-events-none">
-        외투 주머니
-      </div>
-
+      <div id="coatDefaultGuide" class="absolute inset-0 flex items-center justify-center text-zinc-500 text-xs pointer-events-none">외투 주머니</div>
       <div id="leftPocketZone" class="pocket-hotspot" data-pocket="left">
         <span class="text-[11px] text-zinc-300/80 pointer-events-none">왼쪽 주머니</span>
         <div class="pocket-pop" id="phonePop">
-          <div class="pocket-chip" id="phoneChip">
-            <div id="phoneIconSlot"></div>
-            <span class="text-[11px] text-zinc-200">핸드폰</span>
-          </div>
+          <div class="pocket-chip" id="phoneChip"><div id="phoneIconSlot"></div><span class="text-[11px] text-zinc-200">핸드폰</span></div>
         </div>
       </div>
-
       <div id="rightPocketZone" class="pocket-hotspot" data-pocket="right">
         <span class="text-[11px] text-zinc-300/80 pointer-events-none">오른쪽 주머니</span>
         <div class="pocket-pop" id="rightPop">
-          <div class="pocket-chip" id="walletChip">
-            <div id="walletIconSlot"></div>
-            <span class="text-[11px] text-zinc-200">지갑</span>
-          </div>
-          <div class="pocket-chip" id="noteChip">
-            <div id="noteIconSlot"></div>
-            <span class="text-[11px] text-zinc-200">작은 노트</span>
-          </div>
+          <div class="pocket-chip" id="walletChip"><div id="walletIconSlot"></div><span class="text-[11px] text-zinc-200">지갑</span></div>
+          <div class="pocket-chip" id="noteChip"><div id="noteIconSlot"></div><span class="text-[11px] text-zinc-200">작은 노트</span></div>
         </div>
       </div>
     </div>
-
     <div class="mt-4 flex items-center gap-2">
-      <button id="closePocketBtn" type="button" class="px-5 py-2 rounded-full bg-zinc-900 border border-zinc-700 text-xs text-zinc-200 cursor-pointer">
-        락커로 돌아가기
-      </button>
+      <button id="closePocketBtn" type="button" class="px-5 py-2 rounded-full bg-zinc-900 border border-zinc-700 text-xs text-zinc-200 cursor-pointer">락커로 돌아가기</button>
     </div>
   </div>
 
@@ -592,19 +573,8 @@
 
   <div class="auth-backdrop" id="authBackdrop">
     <div class="flex flex-col items-center gap-2.5">
-      <input
-        id="authInput"
-        type="password"
-        autocomplete="off"
-        class="w-52 px-4 py-3 rounded-xl bg-zinc-900 border border-zinc-600 text-center text-lg tracking-[0.35em] text-zinc-100 outline-none focus:border-zinc-300"
-      />
-      <button
-        id="authConfirmBtn"
-        type="button"
-        class="w-52 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-semibold text-zinc-100 cursor-pointer transition"
-      >
-        확인
-      </button>
+      <input id="authInput" type="password" autocomplete="off" class="w-52 px-4 py-3 rounded-xl bg-zinc-900 border border-zinc-600 text-center text-lg tracking-[0.35em] text-zinc-100 outline-none focus:border-zinc-300" />
+      <button id="authConfirmBtn" type="button" class="w-52 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-semibold text-zinc-100 cursor-pointer transition">확인</button>
     </div>
   </div>
 
@@ -627,7 +597,10 @@
   <aside class="admin-drawer" id="adminDrawer">
     <div class="flex items-center justify-between px-4 py-3.5 border-b border-zinc-800">
       <span class="text-sm font-bold text-zinc-100">락커 정리</span>
-      <button id="closeDrawerBtn" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-xs text-zinc-300 cursor-pointer">닫기</button>
+      <div class="flex gap-1.5">
+        <button id="forcePushBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-xs text-amber-200 cursor-pointer">지금 반영</button>
+        <button id="closeDrawerBtn" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-xs text-zinc-300 cursor-pointer">닫기</button>
+      </div>
     </div>
 
     <div class="grid grid-cols-3 gap-1.5 p-3 border-b border-zinc-800">
@@ -638,9 +611,7 @@
 
     <div class="flex-1 overflow-y-auto p-4 space-y-4">
       <div id="tab-items" class="tab-panel space-y-3">
-        <button id="addItemBtn" type="button" class="w-full py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-bold cursor-pointer">
-          + 소지품 추가
-        </button>
+        <button id="addItemBtn" type="button" class="w-full py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-bold cursor-pointer">+ 소지품 추가</button>
         <div id="adminItemList" class="space-y-3"></div>
       </div>
 
@@ -649,38 +620,36 @@
       </div>
 
       <div id="tab-pocket" class="tab-panel hidden space-y-4">
-        <button id="togglePocketEditBtn" type="button" class="w-full py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-xs font-bold cursor-pointer">
-          주머니 영역(L/R) 드래그 조정하기
-        </button>
-
+        <button id="togglePocketEditBtn" type="button" class="w-full py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-xs font-bold cursor-pointer">주머니 영역(L/R) 드래그 조정하기</button>
         <div class="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5">
           <p class="text-xs font-semibold text-zinc-200">외투 주머니 확대 배경 이미지</p>
+          <input type="text" id="coatZoomUrlInput" placeholder="외투 주머니 이미지 URL (권장)" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-100" />
           <label class="block text-center py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 cursor-pointer">
             주머니 이미지 업로드
             <input type="file" accept="image/*" id="coatZoomImgInput" class="hidden" />
           </label>
         </div>
-
         <div class="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5">
           <p class="text-xs font-semibold text-zinc-200">핸드폰 (왼쪽 주머니)</p>
+          <input type="text" id="phoneImgUrlInput" placeholder="핸드폰 사진 URL (권장)" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-100" />
           <label class="block text-center py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 cursor-pointer">
             핸드폰 사진 업로드
             <input type="file" accept="image/*" id="phoneImgInput" class="hidden" />
           </label>
           <input type="text" id="phoneUrlInput" placeholder="클릭 시 이동할 URL" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-100" />
         </div>
-
         <div class="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5">
           <p class="text-xs font-semibold text-zinc-200">지갑 (오른쪽 주머니)</p>
+          <input type="text" id="walletImgUrlInput" placeholder="지갑 사진 URL (권장)" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-100" />
           <label class="block text-center py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 cursor-pointer">
             지갑 사진 업로드
             <input type="file" accept="image/*" id="walletImgInput" class="hidden" />
           </label>
           <textarea id="walletTextInput" rows="2" placeholder="지갑 안 내용물 설명" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-100"></textarea>
         </div>
-
         <div class="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5">
           <p class="text-xs font-semibold text-zinc-200">작은 노트 (오른쪽 주머니)</p>
+          <input type="text" id="noteImgUrlInput" placeholder="노트 사진 URL (권장)" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-100" />
           <label class="block text-center py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 cursor-pointer">
             노트 사진 업로드
             <input type="file" accept="image/*" id="noteImgInput" class="hidden" />
@@ -702,22 +671,23 @@
     const lockerRef = ref(db, LOCKER_DB_PATH);
 
     window.lockerCloud = {
-      save(nextState, isAdminSession) {
-        if (!isAdminSession) return;
-        set(lockerRef, nextState).catch((err) => {
-          console.error('Firebase 저장 실패:', err);
-        });
+      async save(nextState) {
+        await set(lockerRef, nextState);
       },
-      subscribe(onRemoteState) {
+      subscribe(onRemoteState, onStatus) {
+        onStatus?.('connect', 'DB 연결됨 · 동기화 대기');
         onValue(
           lockerRef,
           (snapshot) => {
+            onStatus?.('ok', 'DB 실시간 동기화됨');
             if (snapshot.exists()) {
               onRemoteState(snapshot.val());
+            } else {
+              onStatus?.('connect', 'DB 비어 있음 (관리자 저장 필요)');
             }
           },
           (err) => {
-            console.error('Firebase 구독 실패:', err);
+            onStatus?.('err', `DB 읽기 실패: ${err.code || err.message}`);
           }
         );
       }
@@ -737,44 +707,14 @@
     };
 
     const defaultTransform = () => ({ x: 0, y: 0, scale: 100, rotate: 0, skewX: 0, skewY: 0 });
-
     const defaultState = {
-      doorImg: null,
-      doorBackImg: null,
-      interiorImg: null,
-      coatZoomImg: null,
+      doorImg: null, doorBackImg: null, interiorImg: null, coatZoomImg: null,
       surfaceTransforms: {
-        door: defaultTransform(),
-        doorBack: defaultTransform(),
-        interior: defaultTransform(),
-        coatZoom: defaultTransform()
+        door: defaultTransform(), doorBack: defaultTransform(), interior: defaultTransform(), coatZoom: defaultTransform()
       },
-      pocketHotspots: {
-        left: { x: 8, y: 38, w: 36, h: 44 },
-        right: { x: 56, y: 38, w: 36, h: 44 }
-      },
-      pockets: {
-        phoneImg: null,
-        phoneUrl: '',
-        walletImg: null,
-        walletText: '학생증과 접힌 영수증이 들어 있다.',
-        noteImg: null
-      },
-      items: [
-        {
-          id: 'coat-main',
-          name: '외투',
-          shelf: 'mid',
-          x: 50,
-          y: 48,
-          width: 64,
-          z: 10,
-          img: defaultSVGs.coat,
-          actionType: 'pocket_zoom',
-          payload: '',
-          isCoat: true
-        }
-      ]
+      pocketHotspots: { left: { x: 8, y: 38, w: 36, h: 44 }, right: { x: 56, y: 38, w: 36, h: 44 } },
+      pockets: { phoneImg: null, phoneUrl: '', walletImg: null, walletText: '학생증과 접힌 영수증이 들어 있다.', noteImg: null },
+      items: [{ id: 'coat-main', name: '외투', shelf: 'mid', x: 50, y: 48, width: 64, z: 10, img: defaultSVGs.coat, actionType: 'pocket_zoom', payload: '', isCoat: true }]
     };
 
     function normalizeState(parsed) {
@@ -782,20 +722,10 @@
       if (!parsed || typeof parsed !== 'object') return base;
       const items = Array.isArray(parsed.items) && parsed.items.length ? parsed.items : base.items;
       return {
-        ...base,
-        ...parsed,
-        surfaceTransforms: {
-          ...base.surfaceTransforms,
-          ...(parsed.surfaceTransforms || {})
-        },
-        pocketHotspots: {
-          ...base.pocketHotspots,
-          ...(parsed.pocketHotspots || {})
-        },
-        pockets: {
-          ...base.pockets,
-          ...(parsed.pockets || {})
-        },
+        ...base, ...parsed,
+        surfaceTransforms: { ...base.surfaceTransforms, ...(parsed.surfaceTransforms || {}) },
+        pocketHotspots: { ...base.pocketHotspots, ...(parsed.pocketHotspots || {}) },
+        pockets: { ...base.pockets, ...(parsed.pockets || {}) },
         items
       };
     }
@@ -803,29 +733,41 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return JSON.parse(JSON.stringify(defaultState));
-        return normalizeState(JSON.parse(raw));
+        return raw ? normalizeState(JSON.parse(raw)) : JSON.parse(JSON.stringify(defaultState));
       } catch {
         return JSON.parse(JSON.stringify(defaultState));
       }
     }
 
     let state = loadState();
-    let isAdmin = false;
-    let isDragMode = false;
-    let isPocketEditMode = false;
-    let isInteracting = false;
-    let selectedItemId = null;
-    let activeGizmoKey = null;
-    let audioCtx = null;
+    let isAdmin = false, isDragMode = false, isPocketEditMode = false, isInteracting = false;
+    let selectedItemId = null, activeGizmoKey = null, audioCtx = null, saveTimer = null;
 
-    function saveState() {
+    const syncBadge = document.getElementById('syncBadge');
+    function setSyncStatus(type, msg) {
+      syncBadge.className = `sync-badge ${type === 'ok' ? 'ok' : type === 'err' ? 'err' : ''}`;
+      syncBadge.textContent = msg;
+    }
+
+    async function pushCloudNow() {
+      if (!window.lockerCloud) return;
+      setSyncStatus('connect', 'DB 저장 중…');
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch {}
-      if (isAdmin && window.lockerCloud) {
-        window.lockerCloud.save(state, true);
+        await window.lockerCloud.save(state);
+        setSyncStatus('ok', 'DB 저장 완료 (방문자 반영)');
+      } catch (err) {
+        const msg = `DB 저장 실패: ${err?.code || err?.message || '권한/용량 확인'}`;
+        setSyncStatus('err', msg);
+        alert(msg + '\nFirebase Rules에서 쓰기 권한과 이미지 용량을 확인해 주세요.');
       }
+    }
+
+    function saveState(immediate = false) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      if (!isAdmin) return;
+      clearTimeout(saveTimer);
+      if (immediate) pushCloudNow();
+      else saveTimer = setTimeout(pushCloudNow, 250);
     }
 
     function bindCloudSync() {
@@ -834,13 +776,10 @@
       window.lockerCloud.subscribe((remoteState) => {
         if (isInteracting) return;
         state = normalizeState(remoteState);
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch {}
-        renderAll();
-      });
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        renderAll(true);
+      }, setSyncStatus);
     }
-
     window.addEventListener('locker-cloud-ready', bindCloudSync);
 
     function playLockerSound(opening) {
@@ -850,56 +789,23 @@
         audioCtx = audioCtx || new AudioContextClass();
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const now = audioCtx.currentTime;
-
-        if (opening) {
-          const latch = audioCtx.createOscillator();
-          const latchGain = audioCtx.createGain();
-          latch.type = 'triangle';
-          latch.frequency.setValueAtTime(620, now);
-          latch.frequency.exponentialRampToValueAtTime(140, now + 0.05);
-          latchGain.gain.setValueAtTime(0.12, now);
-          latchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-          latch.connect(latchGain).connect(audioCtx.destination);
-          latch.start(now);
-          latch.stop(now + 0.07);
-
-          const creak = audioCtx.createOscillator();
-          const filter = audioCtx.createBiquadFilter();
-          const gain = audioCtx.createGain();
-          creak.type = 'sawtooth';
-          creak.frequency.setValueAtTime(420, now + 0.06);
-          creak.frequency.linearRampToValueAtTime(680, now + 0.28);
-          creak.frequency.linearRampToValueAtTime(310, now + 0.62);
-
-          filter.type = 'bandpass';
-          filter.frequency.setValueAtTime(920, now + 0.06);
-          filter.Q.value = 10;
-
-          gain.gain.setValueAtTime(0.001, now + 0.06);
-          gain.gain.linearRampToValueAtTime(0.07, now + 0.14);
-          gain.gain.linearRampToValueAtTime(0.04, now + 0.45);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-
-          creak.connect(filter).connect(gain).connect(audioCtx.destination);
-          creak.start(now + 0.06);
-          creak.stop(now + 0.68);
-        } else {
-          const thud = audioCtx.createOscillator();
-          const thudGain = audioCtx.createGain();
-          thud.type = 'sine';
-          thud.frequency.setValueAtTime(120, now);
-          thud.frequency.exponentialRampToValueAtTime(42, now + 0.18);
-          thudGain.gain.setValueAtTime(0.22, now);
-          thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-          thud.connect(thudGain).connect(audioCtx.destination);
-          thud.start(now);
-          thud.stop(now + 0.24);
-        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = opening ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(opening ? 480 : 120, now);
+        osc.frequency.exponentialRampToValueAtTime(opening ? 180 : 42, now + 0.18);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.24);
       } catch {}
     }
 
     function readFileAsDataURL(file, cb) {
       if (!file) return;
+      if (file.size > 700 * 1024) {
+        alert('이미지 파일이 커서(700KB 초과) DB 저장이 실패할 수 있어요. 압축하거나 이미지 URL을 넣어주세요.');
+      }
       const reader = new FileReader();
       reader.onload = () => cb(reader.result);
       reader.readAsDataURL(file);
@@ -921,51 +827,23 @@
     const selectedPropBar = document.getElementById('selectedPropBar');
 
     function setLockerOpen(open) {
-      if (open) {
-        if (!mainLocker.classList.contains('open')) {
-          mainLocker.classList.add('open');
-          closeLockerBtn.classList.remove('hidden');
-          playLockerSound(true);
-        }
-      } else {
-        if (mainLocker.classList.contains('open')) {
-          mainLocker.classList.remove('open');
-          closeLockerBtn.classList.add('hidden');
-          playLockerSound(false);
-        }
-      }
+      mainLocker.classList.toggle('open', open);
+      closeLockerBtn.classList.toggle('hidden', !open);
+      playLockerSound(open);
     }
-
-    lockerDoor.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setLockerOpen(!mainLocker.classList.contains('open'));
-    });
-
-    closeLockerBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setLockerOpen(false);
-    });
+    lockerDoor.addEventListener('click', (e) => { e.stopPropagation(); setLockerOpen(!mainLocker.classList.contains('open')); });
+    closeLockerBtn.addEventListener('click', (e) => { e.stopPropagation(); setLockerOpen(false); });
 
     const dialogueBackdrop = document.getElementById('dialogueBackdrop');
     function openDialogue({ speaker = '정윤오', text = '', img = '' }) {
       document.getElementById('dialogueSpeaker').textContent = speaker;
       const imgEl = document.getElementById('dialogueImg');
-      if (img) {
-        imgEl.src = img;
-        imgEl.classList.remove('hidden');
-      } else {
-        imgEl.classList.add('hidden');
-      }
+      if (img) { imgEl.src = img; imgEl.classList.remove('hidden'); } else { imgEl.classList.add('hidden'); }
       document.getElementById('dialogueText').textContent = text;
       dialogueBackdrop.classList.add('active');
     }
-
-    document.getElementById('dialogueCloseBtn').addEventListener('click', () => {
-      dialogueBackdrop.classList.remove('active');
-    });
-    dialogueBackdrop.addEventListener('click', (e) => {
-      if (e.target === dialogueBackdrop) dialogueBackdrop.classList.remove('active');
-    });
+    document.getElementById('dialogueCloseBtn').addEventListener('click', () => dialogueBackdrop.classList.remove('active'));
+    dialogueBackdrop.addEventListener('click', (e) => { if (e.target === dialogueBackdrop) dialogueBackdrop.classList.remove('active'); });
 
     const pocketOverlay = document.getElementById('pocketOverlay');
     const leftPocketZone = document.getElementById('leftPocketZone');
@@ -974,51 +852,13 @@
     const rightPop = document.getElementById('rightPop');
 
     document.getElementById('closePocketBtn').addEventListener('click', () => {
-      pocketOverlay.classList.remove('active');
-      phonePop.classList.remove('show');
-      rightPop.classList.remove('show');
+      pocketOverlay.classList.remove('active'); phonePop.classList.remove('show'); rightPop.classList.remove('show');
     });
-
-    leftPocketZone.addEventListener('click', (e) => {
-      if (isPocketEditMode) return;
-      e.stopPropagation();
-      phonePop.classList.toggle('show');
-      rightPop.classList.remove('show');
-    });
-
-    rightPocketZone.addEventListener('click', (e) => {
-      if (isPocketEditMode) return;
-      e.stopPropagation();
-      rightPop.classList.toggle('show');
-      phonePop.classList.remove('show');
-    });
-
-    document.getElementById('phoneChip').addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (state.pockets.phoneUrl) {
-        window.location.href = state.pockets.phoneUrl;
-      } else {
-        openDialogue({ speaker: '핸드폰', text: '연결된 서사 기록 페이지 URL이 아직 없어.' });
-      }
-    });
-
-    document.getElementById('walletChip').addEventListener('click', (e) => {
-      e.stopPropagation();
-      openDialogue({
-        speaker: '지갑',
-        text: state.pockets.walletText || '비어 있다.',
-        img: state.pockets.walletImg || ''
-      });
-    });
-
-    document.getElementById('noteChip').addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (state.pockets.noteImg) {
-        openDialogue({ speaker: '작은 노트', img: state.pockets.noteImg });
-      } else {
-        openDialogue({ speaker: '작은 노트', text: '아직 노트 이미지가 등록되지 않았어.' });
-      }
-    });
+    leftPocketZone.addEventListener('click', (e) => { if (!isPocketEditMode) { e.stopPropagation(); phonePop.classList.toggle('show'); rightPop.classList.remove('show'); } });
+    rightPocketZone.addEventListener('click', (e) => { if (!isPocketEditMode) { e.stopPropagation(); rightPop.classList.toggle('show'); phonePop.classList.remove('show'); } });
+    document.getElementById('phoneChip').addEventListener('click', (e) => { e.stopPropagation(); state.pockets.phoneUrl ? (window.location.href = state.pockets.phoneUrl) : openDialogue({ speaker: '핸드폰', text: '연결된 서사 기록 페이지 URL이 아직 없어.' }); });
+    document.getElementById('walletChip').addEventListener('click', (e) => { e.stopPropagation(); openDialogue({ speaker: '지갑', text: state.pockets.walletText || '비어 있다.', img: state.pockets.walletImg || '' }); });
+    document.getElementById('noteChip').addEventListener('click', (e) => { e.stopPropagation(); state.pockets.noteImg ? openDialogue({ speaker: '작은 노트', img: state.pockets.noteImg }) : openDialogue({ speaker: '작은 노트', text: '아직 노트 이미지가 등록되지 않았어.' }); });
 
     function applyTransform(el, key) {
       const t = state.surfaceTransforms[key] || defaultTransform();
@@ -1026,18 +866,10 @@
     }
 
     function applyPocketHotspots() {
-      const l = state.pocketHotspots.left;
-      const r = state.pocketHotspots.right;
-      leftPocketZone.style.left = `${l.x}%`;
-      leftPocketZone.style.top = `${l.y}%`;
-      leftPocketZone.style.width = `${l.w}%`;
-      leftPocketZone.style.height = `${l.h}%`;
+      const l = state.pocketHotspots.left, r = state.pocketHotspots.right;
+      Object.assign(leftPocketZone.style, { left: `${l.x}%`, top: `${l.y}%`, width: `${l.w}%`, height: `${l.h}%` });
+      Object.assign(rightPocketZone.style, { left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` });
       leftPocketZone.classList.toggle('editing', isPocketEditMode);
-
-      rightPocketZone.style.left = `${r.x}%`;
-      rightPocketZone.style.top = `${r.y}%`;
-      rightPocketZone.style.width = `${r.w}%`;
-      rightPocketZone.style.height = `${r.h}%`;
       rightPocketZone.classList.toggle('editing', isPocketEditMode);
     }
 
@@ -1048,11 +880,7 @@
         btn.type = 'button';
         btn.className = 'prop-item';
         btn.dataset.propId = item.id;
-        btn.style.left = `${item.x}%`;
-        btn.style.top = `${item.y}%`;
-        btn.style.width = `${item.width}%`;
-        btn.style.zIndex = String(item.z || 10);
-
+        Object.assign(btn.style, { left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, zIndex: String(item.z || 10) });
         if (isDragMode) btn.classList.add('dragging-active');
         if (isDragMode && selectedItemId === item.id) btn.classList.add('selected-prop');
 
@@ -1061,87 +889,41 @@
         img.alt = item.name;
         btn.appendChild(img);
 
-        let dragging = false;
-        let startX = 0;
-        let startY = 0;
-        let origX = item.x;
-        let origY = item.y;
-
+        let dragging = false, startX = 0, startY = 0, origX = item.x, origY = item.y;
         btn.addEventListener('pointerdown', (e) => {
           if (!isDragMode) return;
-          e.stopPropagation();
-          dragging = true;
-          isInteracting = true;
-          selectedItemId = item.id;
-          startX = e.clientX;
-          startY = e.clientY;
-          origX = item.x;
-          origY = item.y;
-          btn.setPointerCapture(e.pointerId);
-          updateSelectedBar();
-          renderPropsSelection();
+          e.stopPropagation(); dragging = true; isInteracting = true; selectedItemId = item.id;
+          startX = e.clientX; startY = e.clientY; origX = item.x; origY = item.y;
+          btn.setPointerCapture(e.pointerId); updateSelectedBar(); renderPropsSelection();
         });
-
         btn.addEventListener('pointermove', (e) => {
           if (!dragging || !isDragMode) return;
           const rect = freePropsLayer.getBoundingClientRect();
-          const dx = ((e.clientX - startX) / rect.width) * 100;
-          const dy = ((e.clientY - startY) / rect.height) * 100;
-          item.x = Math.max(0, Math.min(100, origX + dx));
-          item.y = Math.max(0, Math.min(100, origY + dy));
-          btn.style.left = `${item.x}%`;
-          btn.style.top = `${item.y}%`;
+          item.x = Math.max(0, Math.min(100, origX + ((e.clientX - startX) / rect.width) * 100));
+          item.y = Math.max(0, Math.min(100, origY + ((e.clientY - startY) / rect.height) * 100));
+          btn.style.left = `${item.x}%`; btn.style.top = `${item.y}%`;
         });
-
-        btn.addEventListener('pointerup', () => {
-          if (dragging) {
-            dragging = false;
-            isInteracting = false;
-            saveState();
-          }
-        });
-
+        btn.addEventListener('pointerup', () => { if (dragging) { dragging = false; isInteracting = false; saveState(); } });
         btn.addEventListener('click', (e) => {
-          if (isDragMode) {
-            e.stopPropagation();
-            selectedItemId = item.id;
-            updateSelectedBar();
-            renderPropsSelection();
-            return;
-          }
           e.stopPropagation();
-          if (item.actionType === 'pocket_zoom') {
-            pocketOverlay.classList.add('active');
-          } else if (item.actionType === 'url' && item.payload) {
-            window.location.href = item.payload;
-          } else if (item.actionType === 'image') {
-            openDialogue({ speaker: item.name, img: item.payload || item.img });
-          } else {
-            openDialogue({ speaker: item.name, text: item.payload || '' });
-          }
+          if (isDragMode) { selectedItemId = item.id; updateSelectedBar(); renderPropsSelection(); return; }
+          if (item.actionType === 'pocket_zoom') pocketOverlay.classList.add('active');
+          else if (item.actionType === 'url' && item.payload) window.location.href = item.payload;
+          else if (item.actionType === 'image') openDialogue({ speaker: item.name, img: item.payload || item.img });
+          else openDialogue({ speaker: item.name, text: item.payload || '' });
         });
-
         freePropsLayer.appendChild(btn);
       });
     }
 
     function renderPropsSelection() {
-      freePropsLayer.querySelectorAll('.prop-item').forEach((el) => {
-        el.classList.toggle('selected-prop', isDragMode && el.dataset.propId === selectedItemId);
-      });
+      freePropsLayer.querySelectorAll('.prop-item').forEach((el) => el.classList.toggle('selected-prop', isDragMode && el.dataset.propId === selectedItemId));
     }
 
     function updateSelectedBar() {
-      if (!isDragMode || !selectedItemId) {
-        selectedPropBar.classList.add('hidden');
-        return;
-      }
-      const item = state.items.find((i) => i.id === selectedItemId);
-      if (!item) {
-        selectedPropBar.classList.add('hidden');
-        return;
-      }
-      selectedPropBar.classList.remove('hidden');
+      const item = isDragMode && selectedItemId ? state.items.find((i) => i.id === selectedItemId) : null;
+      selectedPropBar.classList.toggle('hidden', !item);
+      if (!item) return;
       document.getElementById('selectedPropName').textContent = item.name;
       document.getElementById('propSizeRange').value = item.width;
       document.getElementById('propSizeVal').textContent = `${Math.round(item.width)}%`;
@@ -1156,7 +938,6 @@
       if (el) el.style.width = `${item.width}%`;
       saveState();
     });
-
     function nudgeSelectedSize(delta) {
       const item = state.items.find((i) => i.id === selectedItemId);
       if (!item) return;
@@ -1167,501 +948,3 @@
       saveState();
     }
     document.getElementById('propSizeDecBtn').addEventListener('click', () => nudgeSelectedSize(-4));
-    document.getElementById('propSizeIncBtn').addEventListener('click', () => nudgeSelectedSize(4));
-
-    document.getElementById('bringForwardBtn').addEventListener('click', () => {
-      const item = state.items.find((i) => i.id === selectedItemId);
-      if (!item) return;
-      item.z = (item.z || 10) + 1;
-      const el = freePropsLayer.querySelector(`[data-prop-id="${item.id}"]`);
-      if (el) el.style.zIndex = String(item.z);
-      saveState();
-    });
-    document.getElementById('sendBackwardBtn').addEventListener('click', () => {
-      const item = state.items.find((i) => i.id === selectedItemId);
-      if (!item) return;
-      item.z = Math.max(1, (item.z || 10) - 1);
-      const el = freePropsLayer.querySelector(`[data-prop-id="${item.id}"]`);
-      if (el) el.style.zIndex = String(item.z);
-      saveState();
-    });
-
-    function renderAll() {
-      const bgMap = [
-        ['customDoorImg', 'doorImg', 'door'],
-        ['customDoorBackImg', 'doorBackImg', 'doorBack'],
-        ['customInteriorImg', 'interiorImg', 'interior'],
-        ['coatZoomBgImg', 'coatZoomImg', 'coatZoom']
-      ];
-      bgMap.forEach(([elId, field, tfKey]) => {
-        const el = document.getElementById(elId);
-        if (state[field]) {
-          el.src = state[field];
-          el.classList.remove('hidden');
-          applyTransform(el, tfKey);
-        } else {
-          el.classList.add('hidden');
-        }
-      });
-
-      document.getElementById('coatDefaultGuide').classList.toggle('hidden', !!state.coatZoomImg);
-      document.getElementById('phoneIconSlot').innerHTML = state.pockets.phoneImg ? `<img src="${state.pockets.phoneImg}" alt="" />` : defaultSVGs.phone;
-      document.getElementById('walletIconSlot').innerHTML = state.pockets.walletImg ? `<img src="${state.pockets.walletImg}" alt="" />` : defaultSVGs.wallet;
-      document.getElementById('noteIconSlot').innerHTML = state.pockets.noteImg ? `<img src="${state.pockets.noteImg}" alt="" />` : defaultSVGs.note;
-
-      document.getElementById('phoneUrlInput').value = state.pockets.phoneUrl || '';
-      document.getElementById('walletTextInput').value = state.pockets.walletText || '';
-
-      renderProps();
-      applyPocketHotspots();
-      renderAdminItems();
-      renderSurfaceControls();
-    }
-
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach((b) => {
-          const active = b.dataset.tab === target;
-          b.className = `tab-btn py-2 rounded-xl text-xs font-semibold cursor-pointer ${active ? 'bg-zinc-800 text-white' : 'bg-zinc-900 text-zinc-400'}`;
-        });
-        document.querySelectorAll('.tab-panel').forEach((p) => {
-          p.classList.toggle('hidden', p.id !== `tab-${target}`);
-        });
-      });
-    });
-
-    function renderAdminItems() {
-      const container = document.getElementById('adminItemList');
-      container.innerHTML = '';
-      state.items.forEach((item, idx) => {
-        const card = document.createElement('div');
-        card.className = 'p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5';
-        card.innerHTML = `
-          <div class="flex items-center gap-2">
-            <input type="text" value="${item.name}" data-idx="${idx}" data-field="name" class="flex-1 bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100" />
-            ${item.isCoat ? '<span class="px-2 py-1 rounded bg-zinc-800 text-[10px] text-zinc-300">외투</span>' : `<button type="button" data-del="${idx}" class="px-2.5 py-1.5 rounded-lg bg-red-950/70 text-red-300 text-xs cursor-pointer">삭제</button>`}
-          </div>
-          <label class="block text-center py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 cursor-pointer">
-            이미지 교체
-            <input type="file" accept="image/*" data-upload-idx="${idx}" class="hidden" />
-          </label>
-          <select data-idx="${idx}" data-field="shelf" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100">
-            <option value="top" ${item.shelf === 'top' ? 'selected' : ''}>윗칸</option>
-            <option value="mid" ${item.shelf === 'mid' ? 'selected' : ''}>중간 칸</option>
-            <option value="bot" ${item.shelf === 'bot' ? 'selected' : ''}>아랫칸</option>
-          </select>
-          <select data-idx="${idx}" data-field="actionType" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100">
-            <option value="text" ${item.actionType === 'text' ? 'selected' : ''}>텍스트 띄우기 (대사창)</option>
-            <option value="image" ${item.actionType === 'image' ? 'selected' : ''}>이미지 띄우기</option>
-            <option value="url" ${item.actionType === 'url' ? 'selected' : ''}>다른 페이지로 이동</option>
-            <option value="pocket_zoom" ${item.actionType === 'pocket_zoom' ? 'selected' : ''}>외투 주머니 확대</option>
-          </select>
-          <textarea data-idx="${idx}" data-field="payload" rows="2" placeholder="서사 텍스트 / URL / 이미지 주소" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100">${item.payload || ''}</textarea>
-          <div class="flex items-center gap-2 text-[11px] text-zinc-400">
-            <span>크기</span>
-            <input type="range" min="10" max="130" value="${item.width}" data-idx="${idx}" data-field="width" class="flex-1 accent-amber-400" />
-            <span class="w-9 text-right">${Math.round(item.width)}%</span>
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    document.getElementById('addItemBtn').addEventListener('click', () => {
-      state.items.push({
-        id: 'item-' + Date.now(),
-        name: '새 소지품',
-        shelf: 'top',
-        x: 50,
-        y: 25,
-        width: 30,
-        z: state.items.length + 10,
-        img: '',
-        actionType: 'text',
-        payload: '여기에 서사를 적어주세요.',
-        isCoat: false
-      });
-      saveState();
-      renderAll();
-    });
-
-    document.getElementById('adminItemList').addEventListener('click', (e) => {
-      const del = e.target.getAttribute('data-del');
-      if (del !== null) {
-        state.items.splice(Number(del), 1);
-        saveState();
-        renderAll();
-      }
-    });
-
-    document.getElementById('adminItemList').addEventListener('input', (e) => {
-      const idx = e.target.getAttribute('data-idx');
-      const field = e.target.getAttribute('data-field');
-      if (idx === null || !field) return;
-      const val = field === 'width' ? Number(e.target.value) : e.target.value;
-      state.items[idx][field] = val;
-      if (field === 'width') {
-        if (e.target.nextElementSibling) e.target.nextElementSibling.textContent = `${val}%`;
-        const el = freePropsLayer.querySelector(`[data-prop-id="${state.items[idx].id}"]`);
-        if (el) el.style.width = `${val}%`;
-      }
-      saveState();
-    });
-
-    document.getElementById('adminItemList').addEventListener('change', (e) => {
-      const uIdx = e.target.getAttribute('data-upload-idx');
-      if (uIdx !== null && e.target.files[0]) {
-        readFileAsDataURL(e.target.files[0], (url) => {
-          state.items[uIdx].img = url;
-          saveState();
-          renderAll();
-        });
-      }
-    });
-
-    const SURFACE_META = [
-      { key: 'door', field: 'doorImg', elId: 'customDoorImg', label: '락커 문 앞면 이미지', supportsGizmo: true },
-      { key: 'interior', field: 'interiorImg', elId: 'customInteriorImg', label: '락커 내부 이미지', supportsGizmo: true },
-      { key: 'doorBack', field: 'doorBackImg', elId: 'customDoorBackImg', label: '열린 문 뒷모습 이미지', supportsGizmo: true }
-    ];
-
-    function renderSurfaceControls() {
-      const wrap = document.getElementById('surfaceControlsContainer');
-      wrap.innerHTML = '';
-      SURFACE_META.forEach(({ key, field, label, supportsGizmo }) => {
-        const t = state.surfaceTransforms[key] || defaultTransform();
-        const card = document.createElement('div');
-        card.className = 'p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5';
-        card.innerHTML = `
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-zinc-100">${label}</span>
-            <button type="button" data-tf-reset="${key}" class="px-2 py-0.5 rounded bg-zinc-950 border border-zinc-700 text-[10px] text-zinc-300 cursor-pointer">초기화</button>
-          </div>
-          <div class="flex gap-2">
-            <label class="flex-1 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-center text-xs text-zinc-100 cursor-pointer">
-              사진 선택
-              <input type="file" accept="image/*" data-surface-file="${field}" class="hidden" />
-            </label>
-            <button type="button" data-surface-clear="${field}" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-400 cursor-pointer">기본</button>
-          </div>
-          ${supportsGizmo ? `
-          <button type="button" data-gizmo-open="${key}" class="w-full py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-xs font-bold cursor-pointer">
-            화면에서 점으로 조정
-          </button>` : ''}
-          <details class="pt-1">
-            <summary class="text-[11px] text-zinc-400 cursor-pointer select-none">기울기 미세조정</summary>
-            <div class="mt-2 space-y-1 text-[10px] text-zinc-400">
-              <label class="flex items-center gap-2"><span class="w-12">기울기X</span><input type="range" min="-45" max="45" value="${t.skewX}" data-tf-key="${key}" data-tf-prop="skewX" class="flex-1 accent-sky-400" /><span class="w-8 text-right">${t.skewX}°</span></label>
-              <label class="flex items-center gap-2"><span class="w-12">기울기Y</span><input type="range" min="-45" max="45" value="${t.skewY}" data-tf-key="${key}" data-tf-prop="skewY" class="flex-1 accent-sky-400" /><span class="w-8 text-right">${t.skewY}°</span></label>
-            </div>
-          </details>
-        `;
-        wrap.appendChild(card);
-      });
-    }
-
-    const transformGizmoOverlay = document.getElementById('transformGizmoOverlay');
-    const gizmoBox = document.getElementById('gizmoBox');
-    const gizmoLabel = document.getElementById('gizmoLabel');
-
-    function getSurfaceBaseRect(key) {
-      if (key === 'door') return mainLocker.getBoundingClientRect();
-      if (key === 'interior') return document.getElementById('lockerInterior').getBoundingClientRect();
-      if (key === 'doorBack') {
-        const lockerRect = mainLocker.getBoundingClientRect();
-        return {
-          left: Math.max(12, lockerRect.left),
-          top: lockerRect.top,
-          width: Math.min(lockerRect.width, 320),
-          height: lockerRect.height
-        };
-      }
-      return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
-    }
-
-    function updateGizmoBox() {
-      if (!activeGizmoKey) return;
-      const base = getSurfaceBaseRect(activeGizmoKey);
-      const t = state.surfaceTransforms[activeGizmoKey] || defaultTransform();
-      const boxW = Math.max(60, base.width * (t.scale / 100));
-      const boxH = Math.max(60, base.height * (t.scale / 100));
-      const cx = base.left + base.width / 2 + (base.width * t.x) / 100;
-      const cy = base.top + base.height / 2 + (base.height * t.y) / 100;
-
-      gizmoBox.style.width = `${boxW}px`;
-      gizmoBox.style.height = `${boxH}px`;
-      gizmoBox.style.left = `${cx - boxW / 2}px`;
-      gizmoBox.style.top = `${cy - boxH / 2}px`;
-      gizmoBox.style.transform = `rotate(${t.rotate}deg)`;
-    }
-
-    function openGizmo(key) {
-      const meta = SURFACE_META.find((m) => m.key === key);
-      if (!meta) return;
-      activeGizmoKey = key;
-      if (key === 'door') setLockerOpen(false);
-      if (key === 'interior' || key === 'doorBack') setLockerOpen(true);
-
-      adminDrawer.classList.remove('open');
-      gizmoLabel.textContent = meta.label;
-      transformGizmoOverlay.classList.add('active');
-      setTimeout(updateGizmoBox, 60);
-    }
-
-    function closeGizmo() {
-      activeGizmoKey = null;
-      transformGizmoOverlay.classList.remove('active');
-    }
-
-    document.getElementById('gizmoDoneBtn').addEventListener('click', closeGizmo);
-    document.getElementById('gizmoResetBtn').addEventListener('click', () => {
-      if (!activeGizmoKey) return;
-      state.surfaceTransforms[activeGizmoKey] = defaultTransform();
-      const meta = SURFACE_META.find((m) => m.key === activeGizmoKey);
-      if (meta) applyTransform(document.getElementById(meta.elId), activeGizmoKey);
-      saveState();
-      updateGizmoBox();
-    });
-
-    let gizmoAction = null;
-    gizmoBox.addEventListener('pointerdown', (e) => {
-      if (!activeGizmoKey) return;
-      e.stopPropagation();
-      isInteracting = true;
-      const handle = e.target.getAttribute('data-gizmo-handle');
-      const base = getSurfaceBaseRect(activeGizmoKey);
-      const t = state.surfaceTransforms[activeGizmoKey];
-      const cx = base.left + base.width / 2 + (base.width * t.x) / 100;
-      const cy = base.top + base.height / 2 + (base.height * t.y) / 100;
-
-      gizmoAction = {
-        mode: handle === 'rot' ? 'rotate' : handle ? 'scale' : 'move',
-        startX: e.clientX,
-        startY: e.clientY,
-        origX: t.x,
-        origY: t.y,
-        origScale: t.scale,
-        origRotate: t.rotate,
-        cx,
-        cy,
-        startDist: Math.max(10, Math.hypot(e.clientX - cx, e.clientY - cy)),
-        startAngle: Math.atan2(e.clientY - cy, e.clientX - cx)
-      };
-      gizmoBox.setPointerCapture(e.pointerId);
-    });
-
-    gizmoBox.addEventListener('pointermove', (e) => {
-      if (!gizmoAction || !activeGizmoKey) return;
-      const base = getSurfaceBaseRect(activeGizmoKey);
-      const t = state.surfaceTransforms[activeGizmoKey];
-      const meta = SURFACE_META.find((m) => m.key === activeGizmoKey);
-
-      if (gizmoAction.mode === 'move') {
-        t.x = Math.max(-80, Math.min(80, gizmoAction.origX + ((e.clientX - gizmoAction.startX) / base.width) * 100));
-        t.y = Math.max(-80, Math.min(80, gizmoAction.origY + ((e.clientY - gizmoAction.startY) / base.height) * 100));
-      } else if (gizmoAction.mode === 'scale') {
-        const dist = Math.hypot(e.clientX - gizmoAction.cx, e.clientY - gizmoAction.cy);
-        t.scale = Math.max(30, Math.min(300, gizmoAction.origScale * (dist / gizmoAction.startDist)));
-      } else if (gizmoAction.mode === 'rotate') {
-        const angle = Math.atan2(e.clientY - gizmoAction.cy, e.clientX - gizmoAction.cx);
-        const deg = ((angle - gizmoAction.startAngle) * 180) / Math.PI;
-        t.rotate = Math.max(-180, Math.min(180, gizmoAction.origRotate + deg));
-      }
-
-      if (meta) applyTransform(document.getElementById(meta.elId), activeGizmoKey);
-      updateGizmoBox();
-    });
-
-    gizmoBox.addEventListener('pointerup', () => {
-      if (gizmoAction) {
-        gizmoAction = null;
-        isInteracting = false;
-        saveState();
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      if (activeGizmoKey) updateGizmoBox();
-    });
-
-    document.getElementById('surfaceControlsContainer').addEventListener('change', (e) => {
-      const field = e.target.getAttribute('data-surface-file');
-      if (field && e.target.files[0]) {
-        readFileAsDataURL(e.target.files[0], (url) => {
-          state[field] = url;
-          saveState();
-          renderAll();
-        });
-      }
-    });
-
-    document.getElementById('surfaceControlsContainer').addEventListener('input', (e) => {
-      const key = e.target.getAttribute('data-tf-key');
-      const prop = e.target.getAttribute('data-tf-prop');
-      if (!key || !prop) return;
-      const val = Number(e.target.value);
-      state.surfaceTransforms[key][prop] = val;
-      if (e.target.nextElementSibling) e.target.nextElementSibling.textContent = `${val}°`;
-      const meta = SURFACE_META.find((m) => m.key === key);
-      if (meta) applyTransform(document.getElementById(meta.elId), key);
-      saveState();
-    });
-
-    document.getElementById('surfaceControlsContainer').addEventListener('click', (e) => {
-      const gKey = e.target.getAttribute('data-gizmo-open');
-      if (gKey) {
-        openGizmo(gKey);
-        return;
-      }
-      const clr = e.target.getAttribute('data-surface-clear');
-      if (clr) {
-        state[clr] = null;
-        saveState();
-        renderAll();
-      }
-      const rst = e.target.getAttribute('data-tf-reset');
-      if (rst) {
-        state.surfaceTransforms[rst] = defaultTransform();
-        saveState();
-        renderAll();
-      }
-    });
-
-    document.getElementById('coatZoomImgInput').addEventListener('change', (e) => {
-      readFileAsDataURL(e.target.files[0], (u) => { state.coatZoomImg = u; saveState(); renderAll(); });
-    });
-    document.getElementById('phoneImgInput').addEventListener('change', (e) => {
-      readFileAsDataURL(e.target.files[0], (u) => { state.pockets.phoneImg = u; saveState(); renderAll(); });
-    });
-    document.getElementById('walletImgInput').addEventListener('change', (e) => {
-      readFileAsDataURL(e.target.files[0], (u) => { state.pockets.walletImg = u; saveState(); renderAll(); });
-    });
-    document.getElementById('noteImgInput').addEventListener('change', (e) => {
-      readFileAsDataURL(e.target.files[0], (u) => { state.pockets.noteImg = u; saveState(); renderAll(); });
-    });
-    document.getElementById('phoneUrlInput').addEventListener('input', (e) => {
-      state.pockets.phoneUrl = e.target.value.trim();
-      saveState();
-    });
-    document.getElementById('walletTextInput').addEventListener('input', (e) => {
-      state.pockets.walletText = e.target.value;
-      saveState();
-    });
-
-    document.getElementById('togglePocketEditBtn').addEventListener('click', () => {
-      isPocketEditMode = !isPocketEditMode;
-      pocketOverlay.classList.add('active');
-      applyPocketHotspots();
-    });
-
-    [leftPocketZone, rightPocketZone].forEach((zone) => {
-      let dragging = false;
-      let startX = 0;
-      let startY = 0;
-      let origX = 0;
-      let origY = 0;
-      const side = zone.dataset.pocket;
-
-      zone.addEventListener('pointerdown', (e) => {
-        if (!isPocketEditMode) return;
-        e.stopPropagation();
-        dragging = true;
-        isInteracting = true;
-        startX = e.clientX;
-        startY = e.clientY;
-        origX = state.pocketHotspots[side].x;
-        origY = state.pocketHotspots[side].y;
-        zone.setPointerCapture(e.pointerId);
-      });
-
-      zone.addEventListener('pointermove', (e) => {
-        if (!dragging || !isPocketEditMode) return;
-        const rect = document.getElementById('pocketFrame').getBoundingClientRect();
-        state.pocketHotspots[side].x = Math.max(0, Math.min(80, origX + ((e.clientX - startX) / rect.width) * 100));
-        state.pocketHotspots[side].y = Math.max(0, Math.min(80, origY + ((e.clientY - startY) / rect.height) * 100));
-        applyPocketHotspots();
-      });
-
-      zone.addEventListener('pointerup', () => {
-        if (dragging) {
-          dragging = false;
-          isInteracting = false;
-          saveState();
-        }
-      });
-    });
-
-    function enterAdminMode() {
-      isAdmin = true;
-      adminEnterBtn.classList.add('hidden');
-      adminExitBtn.classList.remove('hidden');
-      toggleDragBtn.classList.remove('hidden');
-      openDrawerBtn.classList.remove('hidden');
-      adminDrawer.classList.add('open');
-    }
-
-    function exitAdminMode() {
-      isAdmin = false;
-      isDragMode = false;
-      isPocketEditMode = false;
-      isInteracting = false;
-      selectedItemId = null;
-      closeGizmo();
-      adminDrawer.classList.remove('open');
-      adminExitBtn.classList.add('hidden');
-      toggleDragBtn.classList.add('hidden');
-      openDrawerBtn.classList.add('hidden');
-      adminEnterBtn.classList.remove('hidden');
-      selectedPropBar.classList.add('hidden');
-      toggleDragBtn.textContent = '위치 이동 OFF';
-      toggleDragBtn.classList.remove('active');
-      applyPocketHotspots();
-      renderProps();
-    }
-
-    function verifyAdminPassword() {
-      if (authInput.value === ADMIN_PASSWORD) {
-        authBackdrop.classList.remove('active');
-        enterAdminMode();
-      } else {
-        authInput.value = '';
-        authInput.classList.add('border-red-500');
-        setTimeout(() => authInput.classList.remove('border-red-500'), 400);
-      }
-    }
-
-    adminEnterBtn.addEventListener('click', () => {
-      authInput.value = '';
-      authBackdrop.classList.add('active');
-      setTimeout(() => authInput.focus(), 30);
-    });
-
-    authBackdrop.addEventListener('click', (e) => {
-      if (e.target === authBackdrop) authBackdrop.classList.remove('active');
-    });
-
-    authInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') verifyAdminPassword();
-    });
-
-    authConfirmBtn.addEventListener('click', verifyAdminPassword);
-
-    adminExitBtn.addEventListener('click', exitAdminMode);
-    openDrawerBtn.addEventListener('click', () => adminDrawer.classList.toggle('open'));
-    closeDrawerBtn.addEventListener('click', () => adminDrawer.classList.remove('open'));
-    toggleDragBtn.addEventListener('click', () => {
-      isDragMode = !isDragMode;
-      toggleDragBtn.textContent = isDragMode ? '위치 이동 ON' : '위치 이동 OFF';
-      toggleDragBtn.classList.toggle('active', isDragMode);
-      if (!isDragMode) selectedItemId = null;
-      updateSelectedBar();
-      renderProps();
-    });
-
-    exitAdminMode();
-    renderAll();
-    bindCloudSync();
-  </script>
-</body>
-</html>
