@@ -395,11 +395,12 @@
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.82);
       backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
+      padding: 16px;
     }
     .auth-backdrop.active { display: flex; }
 
@@ -554,9 +555,10 @@
   </div>
 
   <div class="auth-backdrop" id="authBackdrop">
-    <div class="flex flex-col items-center gap-2.5">
-      <input id="authInput" type="password" autocomplete="off" class="w-52 px-4 py-3 rounded-xl bg-zinc-900 border border-zinc-600 text-center text-lg tracking-[0.35em] text-zinc-100 outline-none focus:border-zinc-300" />
-      <button id="authConfirmBtn" type="button" class="w-52 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-semibold text-zinc-100 cursor-pointer transition">확인</button>
+    <div class="flex flex-col items-center gap-2.5 w-60 bg-zinc-950/95 border border-zinc-700 rounded-2xl p-4 shadow-2xl">
+      <p class="text-[11px] text-zinc-400">Nct127@gmail.com</p>
+      <input id="authInput" type="password" autocomplete="current-password" placeholder="비밀번호" class="w-full px-4 py-3 rounded-xl bg-zinc-900 border border-zinc-600 text-center text-sm tracking-[0.2em] text-zinc-100 outline-none focus:border-zinc-300" />
+      <button id="authConfirmBtn" type="button" class="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-semibold text-zinc-100 cursor-pointer transition">확인</button>
     </div>
   </div>
 
@@ -644,15 +646,24 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+    import { getAuth, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 
     const FIREBASE_DB_URL = 'https://deeiekk-default-rtdb.firebaseio.com/';
     const LOCKER_DB_PATH = 'lockers/jung_yuno';
 
     const app = initializeApp({ databaseURL: FIREBASE_DB_URL });
     const db = getDatabase(app);
+    const auth = getAuth(app);
     const lockerRef = ref(db, LOCKER_DB_PATH);
 
     window.lockerCloud = {
+      async login(email, password) {
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        return cred.user;
+      },
+      getCurrentUser() {
+        return auth.currentUser;
+      },
       async save(nextState) {
         await set(lockerRef, nextState);
       },
@@ -674,7 +685,8 @@
   </script>
 
   <script>
-    const ADMIN_PASSWORD = '0000';
+    const ADMIN_EMAIL = 'Nct127@gmail.com';
+    const ADMIN_PASSWORD = 'dpstlxl0507!';
     const STORAGE_KEY = 'jy_locker_final_v1';
 
     const defaultSVGs = {
@@ -723,11 +735,15 @@
 
     async function pushCloudNow() {
       if (!window.lockerCloud) return;
+      if (!window.lockerCloud.getCurrentUser()) {
+        alert('로그인이 필요해요. [락커 정리]에서 비밀번호를 다시 입력해 주세요.');
+        return;
+      }
       try {
         await window.lockerCloud.save(state);
       } catch (err) {
         console.error('DB 저장 실패:', err);
-        alert('DB 저장에 실패했어요. Firebase Rules 쓰기 권한이나 이미지 용량을 확인해 주세요.');
+        alert(`DB 저장에 실패했어요. (${err.code || err.message || '권한 또는 용량 확인'})`);
       }
     }
 
@@ -772,11 +788,31 @@
 
     function readFileAsDataURL(file, cb) {
       if (!file) return;
-      if (file.size > 700 * 1024) {
-        alert('이미지 파일이 커서(700KB 초과) DB 저장이 실패할 수 있어요. 압축하거나 이미지 URL을 넣어주세요.');
-      }
       const reader = new FileReader();
-      reader.onload = () => cb(reader.result);
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 900;
+          let { width, height } = img;
+          if (width > maxSide || height > maxSide) {
+            if (width >= height) {
+              height = Math.round((height * maxSide) / width);
+              width = maxSide;
+            } else {
+              width = Math.round((width * maxSide) / height);
+              height = maxSide;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.72);
+          cb(compressed);
+        };
+        img.src = reader.result;
+      };
       reader.readAsDataURL(file);
     }
 
@@ -1051,7 +1087,6 @@
       const wrap = document.getElementById('surfaceControlsContainer');
       wrap.innerHTML = '';
       SURFACE_META.forEach(({ key, field, label, supportsGizmo }) => {
-        const t = state.surfaceTransforms[key] || defaultTransform();
         const urlVal = state[field] && state[field].startsWith('http') ? state[field] : '';
         const card = document.createElement('div');
         card.className = 'p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5';
@@ -1175,9 +1210,37 @@
       toggleDragBtn.textContent = '위치 이동 OFF'; toggleDragBtn.classList.remove('active');
       applyPocketHotspots(); renderProps();
     }
-    function verifyAdminPassword() {
-      if (authInput.value === ADMIN_PASSWORD) { authBackdrop.classList.remove('active'); enterAdminMode(); }
-      else { authInput.value = ''; authInput.classList.add('border-red-500'); setTimeout(() => authInput.classList.remove('border-red-500'), 400); }
+
+    let isAuthSubmitting = false;
+    async function verifyAdminPassword() {
+      if (isAuthSubmitting) return;
+      const pw = authInput.value;
+      if (pw !== ADMIN_PASSWORD) {
+        authInput.value = '';
+        authInput.classList.add('border-red-500');
+        setTimeout(() => authInput.classList.remove('border-red-500'), 400);
+        return;
+      }
+      if (!window.lockerCloud?.login) {
+        alert('Firebase 인증 모듈이 아직 준비되지 않았어요. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+
+      isAuthSubmitting = true;
+      authConfirmBtn.disabled = true;
+      authConfirmBtn.textContent = '로그인 중...';
+      try {
+        await window.lockerCloud.login(ADMIN_EMAIL, pw);
+        authBackdrop.classList.remove('active');
+        enterAdminMode();
+      } catch (err) {
+        console.error('Firebase 로그인 실패:', err);
+        alert(`Firebase 로그인 실패: ${err.code || err.message || '계정 설정을 확인해 주세요.'}`);
+      } finally {
+        isAuthSubmitting = false;
+        authConfirmBtn.disabled = false;
+        authConfirmBtn.textContent = '확인';
+      }
     }
 
     adminEnterBtn.addEventListener('click', () => { authInput.value = ''; authBackdrop.classList.add('active'); setTimeout(() => authInput.focus(), 30); });
