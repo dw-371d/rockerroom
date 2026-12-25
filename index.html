@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>정윤오의 락커룸</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+    :root {
+      --bg-pure: #000000;
+      --muted-text: rgba(212, 216, 223, 0.45);
+      --muted-border: rgba(255, 255, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-pure);
+      color: #e4e4e7;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .locker-stage {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      background: #000000;
+      overflow: hidden;
+      perspective: 1800px;
+    }
+
+    .top-controls {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .subtle-btn {
+      background: rgba(15, 17, 21, 0.62);
+      border: 1px solid var(--muted-border);
+      color: var(--muted-text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.2s ease;
+    }
+    .subtle-btn:hover {
+      color: rgba(240, 242, 245, 0.9);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .subtle-btn.active {
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.6);
+    }
+
+    .main-locker {
+      position: relative;
+      width: min(94vw, 420px);
+      height: 100dvh;
+      flex-shrink: 0;
+      background: #121418;
+      border-left: 4px solid #353a42;
+      border-right: 4px solid #262a31;
+      border-top: 5px solid #3a404a;
+      border-bottom: 6px solid #181a1f;
+      box-shadow: 0 0 65px rgba(0, 0, 0, 1), inset 1px 0 0 rgba(255, 255, 255, 0.1);
+      perspective: 1800px;
+    }
+
+    .locker-interior {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, rgba(0,0,0,0.88) 0%, #101216 14%, #181b21 50%, #101216 86%, rgba(0,0,0,0.88) 100%);
+      overflow: hidden;
+    }
+
+    .surface-custom-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      transform-origin: center center;
+    }
+
+    .shelf-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-rows: 1fr 2.6fr 1fr;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .shelf-slot {
+      position: relative;
+      border-bottom: 9px solid #2a2e36;
+      box-shadow: inset 0 14px 28px rgba(0, 0, 0, 0.78), 0 4px 10px rgba(0, 0, 0, 0.55);
+    }
+    .shelf-slot:last-child {
+      border-bottom: none;
+    }
+
+    .hanging-rod {
+      position: absolute;
+      top: 18px;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: linear-gradient(180deg, #9ca3af 0%, #4b5563 60%, #1f2937 100%);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.8);
+    }
+
+    .free-props-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .prop-item {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      touch-action: none;
+      transition: filter 0.2s ease;
+    }
+    .prop-item img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      background: transparent;
+      border: none;
+      pointer-events: none;
+      filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.75));
+    }
+    .prop-item.dragging-active {
+      outline: 1.5px dashed rgba(251, 191, 36, 0.7);
+      outline-offset: 4px;
+      border-radius: 10px;
+    }
+    .prop-item.selected-prop {
+      outline: 2px solid rgba(251, 191, 36, 0.95);
+      outline-offset: 4px;
+      border-radius: 10px;
+    }
+
+    .locker-door {
+      position: absolute;
+      inset: 0;
+      transform-origin: right center;
+      transform-style: preserve-3d;
+      transition: transform 0.92s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 20;
+      cursor: pointer;
+    }
+    .main-locker.open .locker-door {
+      transform: rotateY(112deg);
+    }
+
+    .door-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+    }
+
+    .door-front {
+      background: linear-gradient(150deg, #323740 0%, #1d2026 52%, #131519 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.78);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12% 10%;
+    }
+
+    .door-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(90deg, #1b1f25 0%, #101216 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.88);
+    }
+
+    .door-decor { pointer-events: none; }
+
+    .vent-group {
+      width: 72%;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 8px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.25);
+    }
+    .vent-slat {
+      height: 6px;
+      border-radius: 2px;
+      background: #0a0b0e;
+      box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .nameplate-holder {
+      margin-top: 16px;
+      padding: 3px;
+      background: #4b5563;
+      border-radius: 3px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+    }
+    .nameplate-label {
+      background: #e5e7eb;
+      color: #111827;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      padding: 4px 12px;
+      border-radius: 1px;
+      border: 1px solid #9ca3af;
+    }
+
+    .lock-assembly {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      pointer-events: none;
+    }
+    .dial-lock {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #d1d5db, #374151 70%, #111827);
+      border: 2px solid #090a0d;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.8);
+    }
+    .pull-handle {
+      width: 12px;
+      height: 68px;
+      border-radius: 5px;
+      background: linear-gradient(90deg, #4b5563, #e5e7eb, #374151);
+      box-shadow: -2px 4px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    .admin-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(94vw, 370px);
+      background: rgba(14, 16, 20, 0.97);
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: -12px 0 40px rgba(0, 0, 0, 0.85);
+    }
+    .admin-drawer.open { transform: translateX(0); }
+
+    .pocket-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(8px);
+      z-index: 70;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .pocket-overlay.active { display: flex; }
+
+    .pocket-frame {
+      position: relative;
+      width: min(94vw, 440px);
+      aspect-ratio: 4 / 3;
+      border-radius: 16px;
+      background: radial-gradient(circle at 50% 40%, #272c36, #111318);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.95);
+    }
+
+    .pocket-hotspot {
+      position: absolute;
+      border-radius: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+      transition: background 0.2s, border-color 0.2s;
+      border: 1px dashed rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.02);
+      touch-action: none;
+    }
+    .pocket-hotspot:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+    .pocket-hotspot.editing {
+      border: 2px dashed #38bdf8;
+      background: rgba(56, 189, 248, 0.16);
+      cursor: move;
+    }
+
+    .pocket-pop {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+    }
+    .pocket-pop.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .pocket-chip {
+      background: rgba(20, 23, 29, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 72px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.8);
+      cursor: pointer;
+    }
+    .pocket-chip img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+    }
+
+    .dialogue-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .dialogue-backdrop.active { display: flex; }
+    .dialogue-box {
+      width: min(94vw, 520px);
+      background: linear-gradient(180deg, rgba(24, 27, 33, 0.96), rgba(11, 13, 17, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 16px 45px rgba(0, 0, 0, 0.95);
+      text-align: center;
+    }
+
+    .auth-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .auth-backdrop.active { display: flex; }
+
+    .transform-gizmo-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 85;
+      pointer-events: none;
+      display: none;
+    }
+    .transform-gizmo-overlay.active { display: block; }
+
+    .gizmo-box {
+      position: fixed;
+      border: 2px solid #38bdf8;
+      background: rgba(56, 189, 248, 0.08);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      cursor: move;
+      touch-action: none;
+      transform-origin: center center;
+    }
+
+    .gizmo-handle {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 2.5px solid #0284c7;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+      touch-action: none;
+      transform: translate(-50%, -50%);
+    }
+    .gizmo-handle.tl { top: 0%; left: 0%; cursor: nwse-resize; }
+    .gizmo-handle.tr { top: 0%; left: 100%; cursor: nesw-resize; }
+    .gizmo-handle.bl { top: 100%; left: 0%; cursor: nesw-resize; }
+    .gizmo-handle.br { top: 100%; left: 100%; cursor: nwse-resize; }
+
+    .gizmo-rotate-stem {
+      position: absolute;
+      left: 50%;
+      top: -28px;
+      width: 2px;
+      height: 28px;
+      background: #38bdf8;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .gizmo-handle.rot {
+      top: -32px;
+      left: 50%;
+      cursor: grab;
+      background: #e0f2fe;
+      border-color: #0284c7;
+    }
+  </style>
+</head>
+<body>
+  <div class="locker-stage">
+    <div class="top-controls">
+      <button id="closeLockerBtn" type="button" class="subtle-btn hidden">문 닫기</button>
+      <button id="toggleDragBtn" type="button" class="subtle-btn hidden">위치 이동 OFF</button>
+      <button id="openDrawerBtn" type="button" class="subtle-btn hidden">설정</button>
+      <button id="adminEnterBtn" type="button" class="subtle-btn">락커 정리</button>
+      <button id="adminExitBtn" type="button" class="subtle-btn hidden">정리 끝내기</button>
+    </div>
+
+    <div id="selectedPropBar" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-zinc-950/95 border border-zinc-700/80 rounded-2xl px-4 py-3 w-[min(92vw,380px)] shadow-2xl space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span id="selectedPropName" class="text-xs font-semibold text-zinc-100 truncate">소지품</span>
+        <div class="flex gap-1.5">
+          <button id="sendBackwardBtn" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-200 cursor-pointer">뒤로</button>
+          <button id="bringForwardBtn" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-200 cursor-pointer">앞으로</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] text-zinc-400 shrink-0">크기</span>
+        <button id="propSizeDecBtn" type="button" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">-</button>
+        <input id="propSizeRange" type="range" min="10" max="130" value="40" class="flex-1 accent-amber-400 cursor-pointer" />
+        <button id="propSizeIncBtn" type="button" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">+</button>
+        <span id="propSizeVal" class="text-[11px] text-zinc-300 w-9 text-right">40%</span>
+      </div>
+    </div>
+
+    <div class="main-locker" id="mainLocker">
+      <div class="locker-interior" id="lockerInterior">
+        <img id="customInteriorImg" class="surface-custom-img hidden" alt="" />
+
+        <div class="shelf-grid">
+          <div class="shelf-slot" data-shelf="top"></div>
+          <div class="shelf-slot" data-shelf="mid">
+            <div class="hanging-rod"></div>
+          </div>
+          <div class="shelf-slot" data-shelf="bot"></div>
+        </div>
+
+        <div class="free-props-layer" id="freePropsLayer"></div>
+      </div>
+
+      <div class="locker-door" id="lockerDoor" role="button" tabindex="0" aria-label="정윤오 락커 문">
+        <div class="door-face door-front">
+          <img id="customDoorImg" class="surface-custom-img hidden" alt="" />
+
+          <div class="w-full flex flex-col items-center relative z-10 door-decor">
+            <div class="vent-group">
+              <div class="vent-slat"></div><div class="vent-slat"></div><div class="vent-slat"></div>
+              <div class="vent-slat"></div><div class="vent-slat"></div><div class="vent-slat"></div>
+            </div>
+            <div class="nameplate-holder">
+              <div class="nameplate-label">정윤오</div>
+            </div>
+          </div>
+
+          <div class="lock-assembly">
+            <div class="dial-lock"></div>
+            <div class="pull-handle"></div>
+          </div>
+
+          <div class="vent-group relative z-10 door-decor">
+            <div class="vent-slat"></div><div class="vent-slat"></div><div class="vent-slat"></div>
+            <div class="vent-slat"></div><div class="vent-slat"></div>
+          </div>
+        </div>
+
+        <div class="door-face door-back">
+          <img id="customDoorBackImg" class="surface-custom-img hidden" alt="" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pocket-overlay" id="pocketOverlay">
+    <div class="pocket-frame" id="pocketFrame">
+      <img id="coatZoomBgImg" class="surface-custom-img hidden" alt="" />
+      <div id="coatDefaultGuide" class="absolute inset-0 flex items-center justify-center text-zinc-500 text-xs pointer-events-none">
+        외투 주머니
+      </div>
+
+      <div id="leftPocketZone" class="pocket-hotspot" data-pocket="left">
+        <span class="text-[11px] text-zinc-300/80 pointer-events-none">왼쪽 주머니</span>
+        <div class="pocket-pop" id="phonePop">
+          <div class="pocket-chip" id="phoneChip">
+            <div id="phoneIconSlot"></div>
+            <span class="text-[11px] text-zinc-200">핸드폰</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="rightPocketZone" class="pocket-hotspot" data-pocket="right">
+        <span class="text-[11px] text-zinc-300/80 pointer-events-none">오른쪽 주머니</span>
+        <div class="pocket-pop" id="rightPop">
+          <div class="pocket-chip" id="walletChip">
+            <div id="walletIconSlot"></div>
+            <span class="text-[11px] text-zinc-200">지갑</span>
+          </div>
+          <div class="pocket-chip" id="noteChip">
+            <div id="noteIconSlot"></div>
+            <span class="text-[11px] text-zinc-200">작은 노트</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-4 flex items-center gap-2">
+      <button id="closePocketBtn" type="button" class="px-5 py-2 rounded-full bg-zinc-900 border border-zinc-700 text-xs text-zinc-200 cursor-pointer">
+        락커로 돌아가기
+      </button>
+    </div>
+  </div>
+
+  <div class="dialogue-backdrop" id="dialogueBackdrop">
+    <div class="dialogue-box">
+      <div class="inline-block px-2.5 py-1 rounded bg-white/10 text-[11px] font-bold tracking-wider text-zinc-200 mb-2.5" id="dialogueSpeaker">정윤오</div>
+      <img id="dialogueImg" class="hidden max-w-full max-h-[38dvh] mx-auto mb-3 rounded-lg object-contain" alt="" />
+      <div id="dialogueText" class="text-sm leading-relaxed text-zinc-100 whitespace-pre-wrap min-h-[60px] flex items-center justify-center"></div>
+      <div class="flex justify-center mt-3">
+        <button id="dialogueCloseBtn" type="button" class="px-5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 cursor-pointer">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-backdrop" id="authBackdrop">
+    <div class="flex flex-col items-center gap-2.5">
+      <input
+        id="authInput"
+        type="password"
+        autocomplete="off"
+        class="w-52 px-4 py-3 rounded-xl bg-zinc-900 border border-zinc-600 text-center text-lg tracking-[0.35em] text-zinc-100 outline-none focus:border-zinc-300"
+      />
+      <button
+        id="authConfirmBtn"
+        type="button"
+        class="w-52 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-semibold text-zinc-100 cursor-pointer transition"
+      >
+        확인
+      </button>
+    </div>
+  </div>
+
+  <div class="transform-gizmo-overlay" id="transformGizmoOverlay">
+    <div class="gizmo-box" id="gizmoBox">
+      <div class="gizmo-rotate-stem"></div>
+      <div class="gizmo-handle rot" data-gizmo-handle="rot" title="회전"></div>
+      <div class="gizmo-handle tl" data-gizmo-handle="tl" title="크기 조절"></div>
+      <div class="gizmo-handle tr" data-gizmo-handle="tr" title="크기 조절"></div>
+      <div class="gizmo-handle bl" data-gizmo-handle="bl" title="크기 조절"></div>
+      <div class="gizmo-handle br" data-gizmo-handle="br" title="크기 조절"></div>
+    </div>
+    <div class="fixed bottom-6 left-1/2 -translate-x-1/2 pointer-events-auto flex items-center gap-2 bg-zinc-950/95 border border-sky-500/50 rounded-full px-4 py-2 shadow-2xl">
+      <span id="gizmoLabel" class="text-[11px] font-semibold text-sky-200 mr-1">이미지 조정</span>
+      <button id="gizmoResetBtn" type="button" class="px-3 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-200 cursor-pointer">초기화</button>
+      <button id="gizmoDoneBtn" type="button" class="px-3.5 py-1 rounded-full bg-sky-500 hover:bg-sky-400 text-[11px] font-bold text-zinc-950 cursor-pointer">완료</button>
+    </div>
+  </div>
+
+  <aside class="admin-drawer" id="adminDrawer">
+    <div class="flex items-center justify-between px-4 py-3.5 border-b border-zinc-800">
+      <span class="text-sm font-bold text-zinc-100">락커 정리</span>
+      <button id="closeDrawerBtn" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-xs text-zinc-300 cursor-pointer">닫기</button>
+    </div>
+
+    <div class="grid grid-cols-3 gap-1.5 p-3 border-b border-zinc-800">
+      <button type="button" data-tab="items" class="tab-btn py-2 rounded-xl text-xs font-semibold bg-zinc-800 text-white cursor-pointer">소지품</button>
+      <button type="button" data-tab="bg" class="tab-btn py-2 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-400 cursor-pointer">락커 이미지</button>
+      <button type="button" data-tab="pocket" class="tab-btn py-2 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-400 cursor-pointer">주머니</button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-4 space-y-4">
+      <div id="tab-items" class="tab-panel space-y-3">
+        <button id="addItemBtn" type="button" class="w-full py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-bold cursor-pointer">
+          + 소지품 추가
+        </button>
+        <div id="adminItemList" class="space-y-3"></div>
+      </div>
+
+      <div id="tab-bg" class="tab-panel hidden space-y-4">
+        <div id="surfaceControlsContainer" class="space-y-4"></div>
+      </div>
+
+      <div id="tab-pocket" class="tab-panel hidden space-y-4">
+        <button id="togglePocketEditBtn" type="button" class="w-full py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-xs font-bold cursor-pointer">
+          주머니 영역(L/R) 드래그 조정하기
+        </button>
+
+        <div class="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5">
+          <p class="text-xs font-semibold text-zinc-200">외투 주머니 확대 배경 이미지</p>
+          <label class="block text-center py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 cursor-pointer">
+            주머니 이미지 업로드
+            <input type="file" accept="image/*" id="coatZoomImgInput" class="hidden" />
+          </label>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5">
+          <p class="text-xs font-semibold text-zinc-200">핸드폰 (왼쪽 주머니)</p>
+          <label class="block text-center py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 cursor-pointer">
+            핸드폰 사진 업로드
+            <input type="file" accept="image/*" id="phoneImgInput" class="hidden" />
+          </label>
+          <input type="text" id="phoneUrlInput" placeholder="클릭 시 이동할 URL" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-100" />
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5">
+          <p class="text-xs font-semibold text-zinc-200">지갑 (오른쪽 주머니)</p>
+          <label class="block text-center py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 cursor-pointer">
+            지갑 사진 업로드
+            <input type="file" accept="image/*" id="walletImgInput" class="hidden" />
+          </label>
+          <textarea id="walletTextInput" rows="2" placeholder="지갑 안 내용물 설명" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-100"></textarea>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5">
+          <p class="text-xs font-semibold text-zinc-200">작은 노트 (오른쪽 주머니)</p>
+          <label class="block text-center py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 cursor-pointer">
+            노트 사진 업로드
+            <input type="file" accept="image/*" id="noteImgInput" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+
+    const FIREBASE_DB_URL = 'https://deeiekk-default-rtdb.firebaseio.com/';
+    const LOCKER_DB_PATH = 'lockers/jung_yuno';
+
+    const app = initializeApp({ databaseURL: FIREBASE_DB_URL });
+    const db = getDatabase(app);
+    const lockerRef = ref(db, LOCKER_DB_PATH);
+
+    window.lockerCloud = {
+      save(nextState, isAdminSession) {
+        if (!isAdminSession) return;
+        set(lockerRef, nextState).catch((err) => {
+          console.error('Firebase 저장 실패:', err);
+        });
+      },
+      subscribe(onRemoteState) {
+        onValue(
+          lockerRef,
+          (snapshot) => {
+            if (snapshot.exists()) {
+              onRemoteState(snapshot.val());
+            }
+          },
+          (err) => {
+            console.error('Firebase 구독 실패:', err);
+          }
+        );
+      }
+    };
+    window.dispatchEvent(new Event('locker-cloud-ready'));
+  </script>
+
+  <script>
+    const ADMIN_PASSWORD = '0000';
+    const STORAGE_KEY = 'jy_locker_final_v1';
+
+    const defaultSVGs = {
+      coat: `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 230"><path d="M58 18 L90 36 L122 18 L156 54 L148 112 L130 110 L132 215 L48 215 L50 110 L32 112 L24 54 Z" fill="#1f242d" stroke="#475569" stroke-width="3"/><line x1="90" y1="36" x2="90" y2="215" stroke="#334155" stroke-width="3"/><rect x="58" y="138" width="24" height="30" rx="4" fill="#151921" stroke="#475569"/><rect x="98" y="138" width="24" height="30" rx="4" fill="#151921" stroke="#475569"/></svg>')}`,
+      phone: `<svg width="34" height="44" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="2" width="26" height="40" rx="5" fill="#18181b" stroke="#a1a1aa" stroke-width="2"/><rect x="7" y="7" width="20" height="29" rx="2" fill="#27272a"/><circle cx="17" cy="39" r="1.5" fill="#a1a1aa"/></svg>`,
+      wallet: `<svg width="42" height="32" viewBox="0 0 42 32" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="4" width="38" height="24" rx="4" fill="#3f2e21" stroke="#a88b73" stroke-width="2"/><path d="M26 12H40V20H26C23.8 20 22 18.2 22 16C22 13.8 23.8 12 26 12Z" fill="#2b1e15" stroke="#a88b73" stroke-width="1.5"/><circle cx="27" cy="16" r="1.8" fill="#d6c0aa"/></svg>`,
+      note: `<svg width="36" height="40" viewBox="0 0 36 40" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="3" width="28" height="34" rx="3" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/><line x1="10" y1="12" x2="26" y2="12" stroke="#6b7280" stroke-width="2"/><line x1="10" y1="19" x2="26" y2="19" stroke="#6b7280" stroke-width="2"/><line x1="10" y1="26" x2="20" y2="26" stroke="#6b7280" stroke-width="2"/></svg>`
+    };
+
+    const defaultTransform = () => ({ x: 0, y: 0, scale: 100, rotate: 0, skewX: 0, skewY: 0 });
+
+    const defaultState = {
+      doorImg: null,
+      doorBackImg: null,
+      interiorImg: null,
+      coatZoomImg: null,
+      surfaceTransforms: {
+        door: defaultTransform(),
+        doorBack: defaultTransform(),
+        interior: defaultTransform(),
+        coatZoom: defaultTransform()
+      },
+      pocketHotspots: {
+        left: { x: 8, y: 38, w: 36, h: 44 },
+        right: { x: 56, y: 38, w: 36, h: 44 }
+      },
+      pockets: {
+        phoneImg: null,
+        phoneUrl: '',
+        walletImg: null,
+        walletText: '학생증과 접힌 영수증이 들어 있다.',
+        noteImg: null
+      },
+      items: [
+        {
+          id: 'coat-main',
+          name: '외투',
+          shelf: 'mid',
+          x: 50,
+          y: 48,
+          width: 64,
+          z: 10,
+          img: defaultSVGs.coat,
+          actionType: 'pocket_zoom',
+          payload: '',
+          isCoat: true
+        }
+      ]
+    };
+
+    function normalizeState(parsed) {
+      const base = JSON.parse(JSON.stringify(defaultState));
+      if (!parsed || typeof parsed !== 'object') return base;
+      const items = Array.isArray(parsed.items) && parsed.items.length ? parsed.items : base.items;
+      return {
+        ...base,
+        ...parsed,
+        surfaceTransforms: {
+          ...base.surfaceTransforms,
+          ...(parsed.surfaceTransforms || {})
+        },
+        pocketHotspots: {
+          ...base.pocketHotspots,
+          ...(parsed.pocketHotspots || {})
+        },
+        pockets: {
+          ...base.pockets,
+          ...(parsed.pockets || {})
+        },
+        items
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(defaultState));
+        return normalizeState(JSON.parse(raw));
+      } catch {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+
+    let state = loadState();
+    let isAdmin = false;
+    let isDragMode = false;
+    let isPocketEditMode = false;
+    let isInteracting = false;
+    let selectedItemId = null;
+    let activeGizmoKey = null;
+    let audioCtx = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+      if (isAdmin && window.lockerCloud) {
+        window.lockerCloud.save(state, true);
+      }
+    }
+
+    function bindCloudSync() {
+      if (!window.lockerCloud || window.lockerCloud._bound) return;
+      window.lockerCloud._bound = true;
+      window.lockerCloud.subscribe((remoteState) => {
+        if (isInteracting) return;
+        state = normalizeState(remoteState);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+        renderAll();
+      });
+    }
+
+    window.addEventListener('locker-cloud-ready', bindCloudSync);
+
+    function playLockerSound(opening) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        audioCtx = audioCtx || new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (opening) {
+          const latch = audioCtx.createOscillator();
+          const latchGain = audioCtx.createGain();
+          latch.type = 'triangle';
+          latch.frequency.setValueAtTime(620, now);
+          latch.frequency.exponentialRampToValueAtTime(140, now + 0.05);
+          latchGain.gain.setValueAtTime(0.12, now);
+          latchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          latch.connect(latchGain).connect(audioCtx.destination);
+          latch.start(now);
+          latch.stop(now + 0.07);
+
+          const creak = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+          creak.type = 'sawtooth';
+          creak.frequency.setValueAtTime(420, now + 0.06);
+          creak.frequency.linearRampToValueAtTime(680, now + 0.28);
+          creak.frequency.linearRampToValueAtTime(310, now + 0.62);
+
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(920, now + 0.06);
+          filter.Q.value = 10;
+
+          gain.gain.setValueAtTime(0.001, now + 0.06);
+          gain.gain.linearRampToValueAtTime(0.07, now + 0.14);
+          gain.gain.linearRampToValueAtTime(0.04, now + 0.45);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+          creak.connect(filter).connect(gain).connect(audioCtx.destination);
+          creak.start(now + 0.06);
+          creak.stop(now + 0.68);
+        } else {
+          const thud = audioCtx.createOscillator();
+          const thudGain = audioCtx.createGain();
+          thud.type = 'sine';
+          thud.frequency.setValueAtTime(120, now);
+          thud.frequency.exponentialRampToValueAtTime(42, now + 0.18);
+          thudGain.gain.setValueAtTime(0.22, now);
+          thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          thud.connect(thudGain).connect(audioCtx.destination);
+          thud.start(now);
+          thud.stop(now + 0.24);
+        }
+      } catch {}
+    }
+
+    function readFileAsDataURL(file, cb) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => cb(reader.result);
+      reader.readAsDataURL(file);
+    }
+
+    const mainLocker = document.getElementById('mainLocker');
+    const lockerDoor = document.getElementById('lockerDoor');
+    const closeLockerBtn = document.getElementById('closeLockerBtn');
+    const freePropsLayer = document.getElementById('freePropsLayer');
+    const adminEnterBtn = document.getElementById('adminEnterBtn');
+    const adminExitBtn = document.getElementById('adminExitBtn');
+    const toggleDragBtn = document.getElementById('toggleDragBtn');
+    const openDrawerBtn = document.getElementById('openDrawerBtn');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+    const adminDrawer = document.getElementById('adminDrawer');
+    const authBackdrop = document.getElementById('authBackdrop');
+    const authInput = document.getElementById('authInput');
+    const authConfirmBtn = document.getElementById('authConfirmBtn');
+    const selectedPropBar = document.getElementById('selectedPropBar');
+
+    function setLockerOpen(open) {
+      if (open) {
+        if (!mainLocker.classList.contains('open')) {
+          mainLocker.classList.add('open');
+          closeLockerBtn.classList.remove('hidden');
+          playLockerSound(true);
+        }
+      } else {
+        if (mainLocker.classList.contains('open')) {
+          mainLocker.classList.remove('open');
+          closeLockerBtn.classList.add('hidden');
+          playLockerSound(false);
+        }
+      }
+    }
+
+    lockerDoor.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setLockerOpen(!mainLocker.classList.contains('open'));
+    });
+
+    closeLockerBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setLockerOpen(false);
+    });
+
+    const dialogueBackdrop = document.getElementById('dialogueBackdrop');
+    function openDialogue({ speaker = '정윤오', text = '', img = '' }) {
+      document.getElementById('dialogueSpeaker').textContent = speaker;
+      const imgEl = document.getElementById('dialogueImg');
+      if (img) {
+        imgEl.src = img;
+        imgEl.classList.remove('hidden');
+      } else {
+        imgEl.classList.add('hidden');
+      }
+      document.getElementById('dialogueText').textContent = text;
+      dialogueBackdrop.classList.add('active');
+    }
+
+    document.getElementById('dialogueCloseBtn').addEventListener('click', () => {
+      dialogueBackdrop.classList.remove('active');
+    });
+    dialogueBackdrop.addEventListener('click', (e) => {
+      if (e.target === dialogueBackdrop) dialogueBackdrop.classList.remove('active');
+    });
+
+    const pocketOverlay = document.getElementById('pocketOverlay');
+    const leftPocketZone = document.getElementById('leftPocketZone');
+    const rightPocketZone = document.getElementById('rightPocketZone');
+    const phonePop = document.getElementById('phonePop');
+    const rightPop = document.getElementById('rightPop');
+
+    document.getElementById('closePocketBtn').addEventListener('click', () => {
+      pocketOverlay.classList.remove('active');
+      phonePop.classList.remove('show');
+      rightPop.classList.remove('show');
+    });
+
+    leftPocketZone.addEventListener('click', (e) => {
+      if (isPocketEditMode) return;
+      e.stopPropagation();
+      phonePop.classList.toggle('show');
+      rightPop.classList.remove('show');
+    });
+
+    rightPocketZone.addEventListener('click', (e) => {
+      if (isPocketEditMode) return;
+      e.stopPropagation();
+      rightPop.classList.toggle('show');
+      phonePop.classList.remove('show');
+    });
+
+    document.getElementById('phoneChip').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (state.pockets.phoneUrl) {
+        window.location.href = state.pockets.phoneUrl;
+      } else {
+        openDialogue({ speaker: '핸드폰', text: '연결된 서사 기록 페이지 URL이 아직 없어.' });
+      }
+    });
+
+    document.getElementById('walletChip').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openDialogue({
+        speaker: '지갑',
+        text: state.pockets.walletText || '비어 있다.',
+        img: state.pockets.walletImg || ''
+      });
+    });
+
+    document.getElementById('noteChip').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (state.pockets.noteImg) {
+        openDialogue({ speaker: '작은 노트', img: state.pockets.noteImg });
+      } else {
+        openDialogue({ speaker: '작은 노트', text: '아직 노트 이미지가 등록되지 않았어.' });
+      }
+    });
+
+    function applyTransform(el, key) {
+      const t = state.surfaceTransforms[key] || defaultTransform();
+      el.style.transform = `translate(${t.x}%, ${t.y}%) scale(${t.scale / 100}) rotate(${t.rotate}deg) skew(${t.skewX}deg, ${t.skewY}deg)`;
+    }
+
+    function applyPocketHotspots() {
+      const l = state.pocketHotspots.left;
+      const r = state.pocketHotspots.right;
+      leftPocketZone.style.left = `${l.x}%`;
+      leftPocketZone.style.top = `${l.y}%`;
+      leftPocketZone.style.width = `${l.w}%`;
+      leftPocketZone.style.height = `${l.h}%`;
+      leftPocketZone.classList.toggle('editing', isPocketEditMode);
+
+      rightPocketZone.style.left = `${r.x}%`;
+      rightPocketZone.style.top = `${r.y}%`;
+      rightPocketZone.style.width = `${r.w}%`;
+      rightPocketZone.style.height = `${r.h}%`;
+      rightPocketZone.classList.toggle('editing', isPocketEditMode);
+    }
+
+    function renderProps() {
+      freePropsLayer.innerHTML = '';
+      state.items.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'prop-item';
+        btn.dataset.propId = item.id;
+        btn.style.left = `${item.x}%`;
+        btn.style.top = `${item.y}%`;
+        btn.style.width = `${item.width}%`;
+        btn.style.zIndex = String(item.z || 10);
+
+        if (isDragMode) btn.classList.add('dragging-active');
+        if (isDragMode && selectedItemId === item.id) btn.classList.add('selected-prop');
+
+        const img = document.createElement('img');
+        img.src = item.img || defaultSVGs.coat;
+        img.alt = item.name;
+        btn.appendChild(img);
+
+        let dragging = false;
+        let startX = 0;
+        let startY = 0;
+        let origX = item.x;
+        let origY = item.y;
+
+        btn.addEventListener('pointerdown', (e) => {
+          if (!isDragMode) return;
+          e.stopPropagation();
+          dragging = true;
+          isInteracting = true;
+          selectedItemId = item.id;
+          startX = e.clientX;
+          startY = e.clientY;
+          origX = item.x;
+          origY = item.y;
+          btn.setPointerCapture(e.pointerId);
+          updateSelectedBar();
+          renderPropsSelection();
+        });
+
+        btn.addEventListener('pointermove', (e) => {
+          if (!dragging || !isDragMode) return;
+          const rect = freePropsLayer.getBoundingClientRect();
+          const dx = ((e.clientX - startX) / rect.width) * 100;
+          const dy = ((e.clientY - startY) / rect.height) * 100;
+          item.x = Math.max(0, Math.min(100, origX + dx));
+          item.y = Math.max(0, Math.min(100, origY + dy));
+          btn.style.left = `${item.x}%`;
+          btn.style.top = `${item.y}%`;
+        });
+
+        btn.addEventListener('pointerup', () => {
+          if (dragging) {
+            dragging = false;
+            isInteracting = false;
+            saveState();
+          }
+        });
+
+        btn.addEventListener('click', (e) => {
+          if (isDragMode) {
+            e.stopPropagation();
+            selectedItemId = item.id;
+            updateSelectedBar();
+            renderPropsSelection();
+            return;
+          }
+          e.stopPropagation();
+          if (item.actionType === 'pocket_zoom') {
+            pocketOverlay.classList.add('active');
+          } else if (item.actionType === 'url' && item.payload) {
+            window.location.href = item.payload;
+          } else if (item.actionType === 'image') {
+            openDialogue({ speaker: item.name, img: item.payload || item.img });
+          } else {
+            openDialogue({ speaker: item.name, text: item.payload || '' });
+          }
+        });
+
+        freePropsLayer.appendChild(btn);
+      });
+    }
+
+    function renderPropsSelection() {
+      freePropsLayer.querySelectorAll('.prop-item').forEach((el) => {
+        el.classList.toggle('selected-prop', isDragMode && el.dataset.propId === selectedItemId);
+      });
+    }
+
+    function updateSelectedBar() {
+      if (!isDragMode || !selectedItemId) {
+        selectedPropBar.classList.add('hidden');
+        return;
+      }
+      const item = state.items.find((i) => i.id === selectedItemId);
+      if (!item) {
+        selectedPropBar.classList.add('hidden');
+        return;
+      }
+      selectedPropBar.classList.remove('hidden');
+      document.getElementById('selectedPropName').textContent = item.name;
+      document.getElementById('propSizeRange').value = item.width;
+      document.getElementById('propSizeVal').textContent = `${Math.round(item.width)}%`;
+    }
+
+    document.getElementById('propSizeRange').addEventListener('input', (e) => {
+      const item = state.items.find((i) => i.id === selectedItemId);
+      if (!item) return;
+      item.width = Number(e.target.value);
+      document.getElementById('propSizeVal').textContent = `${item.width}%`;
+      const el = freePropsLayer.querySelector(`[data-prop-id="${item.id}"]`);
+      if (el) el.style.width = `${item.width}%`;
+      saveState();
+    });
+
+    function nudgeSelectedSize(delta) {
+      const item = state.items.find((i) => i.id === selectedItemId);
+      if (!item) return;
+      item.width = Math.max(10, Math.min(130, Number(item.width) + delta));
+      updateSelectedBar();
+      const el = freePropsLayer.querySelector(`[data-prop-id="${item.id}"]`);
+      if (el) el.style.width = `${item.width}%`;
+      saveState();
+    }
+    document.getElementById('propSizeDecBtn').addEventListener('click', () => nudgeSelectedSize(-4));
+    document.getElementById('propSizeIncBtn').addEventListener('click', () => nudgeSelectedSize(4));
+
+    document.getElementById('bringForwardBtn').addEventListener('click', () => {
+      const item = state.items.find((i) => i.id === selectedItemId);
+      if (!item) return;
+      item.z = (item.z || 10) + 1;
+      const el = freePropsLayer.querySelector(`[data-prop-id="${item.id}"]`);
+      if (el) el.style.zIndex = String(item.z);
+      saveState();
+    });
+    document.getElementById('sendBackwardBtn').addEventListener('click', () => {
+      const item = state.items.find((i) => i.id === selectedItemId);
+      if (!item) return;
+      item.z = Math.max(1, (item.z || 10) - 1);
+      const el = freePropsLayer.querySelector(`[data-prop-id="${item.id}"]`);
+      if (el) el.style.zIndex = String(item.z);
+      saveState();
+    });
+
+    function renderAll() {
+      const bgMap = [
+        ['customDoorImg', 'doorImg', 'door'],
+        ['customDoorBackImg', 'doorBackImg', 'doorBack'],
+        ['customInteriorImg', 'interiorImg', 'interior'],
+        ['coatZoomBgImg', 'coatZoomImg', 'coatZoom']
+      ];
+      bgMap.forEach(([elId, field, tfKey]) => {
+        const el = document.getElementById(elId);
+        if (state[field]) {
+          el.src = state[field];
+          el.classList.remove('hidden');
+          applyTransform(el, tfKey);
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('coatDefaultGuide').classList.toggle('hidden', !!state.coatZoomImg);
+      document.getElementById('phoneIconSlot').innerHTML = state.pockets.phoneImg ? `<img src="${state.pockets.phoneImg}" alt="" />` : defaultSVGs.phone;
+      document.getElementById('walletIconSlot').innerHTML = state.pockets.walletImg ? `<img src="${state.pockets.walletImg}" alt="" />` : defaultSVGs.wallet;
+      document.getElementById('noteIconSlot').innerHTML = state.pockets.noteImg ? `<img src="${state.pockets.noteImg}" alt="" />` : defaultSVGs.note;
+
+      document.getElementById('phoneUrlInput').value = state.pockets.phoneUrl || '';
+      document.getElementById('walletTextInput').value = state.pockets.walletText || '';
+
+      renderProps();
+      applyPocketHotspots();
+      renderAdminItems();
+      renderSurfaceControls();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const active = b.dataset.tab === target;
+          b.className = `tab-btn py-2 rounded-xl text-xs font-semibold cursor-pointer ${active ? 'bg-zinc-800 text-white' : 'bg-zinc-900 text-zinc-400'}`;
+        });
+        document.querySelectorAll('.tab-panel').forEach((p) => {
+          p.classList.toggle('hidden', p.id !== `tab-${target}`);
+        });
+      });
+    });
+
+    function renderAdminItems() {
+      const container = document.getElementById('adminItemList');
+      container.innerHTML = '';
+      state.items.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5';
+        card.innerHTML = `
+          <div class="flex items-center gap-2">
+            <input type="text" value="${item.name}" data-idx="${idx}" data-field="name" class="flex-1 bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100" />
+            ${item.isCoat ? '<span class="px-2 py-1 rounded bg-zinc-800 text-[10px] text-zinc-300">외투</span>' : `<button type="button" data-del="${idx}" class="px-2.5 py-1.5 rounded-lg bg-red-950/70 text-red-300 text-xs cursor-pointer">삭제</button>`}
+          </div>
+          <label class="block text-center py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 cursor-pointer">
+            이미지 교체
+            <input type="file" accept="image/*" data-upload-idx="${idx}" class="hidden" />
+          </label>
+          <select data-idx="${idx}" data-field="shelf" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100">
+            <option value="top" ${item.shelf === 'top' ? 'selected' : ''}>윗칸</option>
+            <option value="mid" ${item.shelf === 'mid' ? 'selected' : ''}>중간 칸</option>
+            <option value="bot" ${item.shelf === 'bot' ? 'selected' : ''}>아랫칸</option>
+          </select>
+          <select data-idx="${idx}" data-field="actionType" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100">
+            <option value="text" ${item.actionType === 'text' ? 'selected' : ''}>텍스트 띄우기 (대사창)</option>
+            <option value="image" ${item.actionType === 'image' ? 'selected' : ''}>이미지 띄우기</option>
+            <option value="url" ${item.actionType === 'url' ? 'selected' : ''}>다른 페이지로 이동</option>
+            <option value="pocket_zoom" ${item.actionType === 'pocket_zoom' ? 'selected' : ''}>외투 주머니 확대</option>
+          </select>
+          <textarea data-idx="${idx}" data-field="payload" rows="2" placeholder="서사 텍스트 / URL / 이미지 주소" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100">${item.payload || ''}</textarea>
+          <div class="flex items-center gap-2 text-[11px] text-zinc-400">
+            <span>크기</span>
+            <input type="range" min="10" max="130" value="${item.width}" data-idx="${idx}" data-field="width" class="flex-1 accent-amber-400" />
+            <span class="w-9 text-right">${Math.round(item.width)}%</span>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    document.getElementById('addItemBtn').addEventListener('click', () => {
+      state.items.push({
+        id: 'item-' + Date.now(),
+        name: '새 소지품',
+        shelf: 'top',
+        x: 50,
+        y: 25,
+        width: 30,
+        z: state.items.length + 10,
+        img: '',
+        actionType: 'text',
+        payload: '여기에 서사를 적어주세요.',
+        isCoat: false
+      });
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('adminItemList').addEventListener('click', (e) => {
+      const del = e.target.getAttribute('data-del');
+      if (del !== null) {
+        state.items.splice(Number(del), 1);
+        saveState();
+        renderAll();
+      }
+    });
+
+    document.getElementById('adminItemList').addEventListener('input', (e) => {
+      const idx = e.target.getAttribute('data-idx');
+      const field = e.target.getAttribute('data-field');
+      if (idx === null || !field) return;
+      const val = field === 'width' ? Number(e.target.value) : e.target.value;
+      state.items[idx][field] = val;
+      if (field === 'width') {
+        if (e.target.nextElementSibling) e.target.nextElementSibling.textContent = `${val}%`;
+        const el = freePropsLayer.querySelector(`[data-prop-id="${state.items[idx].id}"]`);
+        if (el) el.style.width = `${val}%`;
+      }
+      saveState();
+    });
+
+    document.getElementById('adminItemList').addEventListener('change', (e) => {
+      const uIdx = e.target.getAttribute('data-upload-idx');
+      if (uIdx !== null && e.target.files[0]) {
+        readFileAsDataURL(e.target.files[0], (url) => {
+          state.items[uIdx].img = url;
+          saveState();
+          renderAll();
+        });
+      }
+    });
+
+    const SURFACE_META = [
+      { key: 'door', field: 'doorImg', elId: 'customDoorImg', label: '락커 문 앞면 이미지', supportsGizmo: true },
+      { key: 'interior', field: 'interiorImg', elId: 'customInteriorImg', label: '락커 내부 이미지', supportsGizmo: true },
+      { key: 'doorBack', field: 'doorBackImg', elId: 'customDoorBackImg', label: '열린 문 뒷모습 이미지', supportsGizmo: true }
+    ];
+
+    function renderSurfaceControls() {
+      const wrap = document.getElementById('surfaceControlsContainer');
+      wrap.innerHTML = '';
+      SURFACE_META.forEach(({ key, field, label, supportsGizmo }) => {
+        const t = state.surfaceTransforms[key] || defaultTransform();
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-zinc-100">${label}</span>
+            <button type="button" data-tf-reset="${key}" class="px-2 py-0.5 rounded bg-zinc-950 border border-zinc-700 text-[10px] text-zinc-300 cursor-pointer">초기화</button>
+          </div>
+          <div class="flex gap-2">
+            <label class="flex-1 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-center text-xs text-zinc-100 cursor-pointer">
+              사진 선택
+              <input type="file" accept="image/*" data-surface-file="${field}" class="hidden" />
+            </label>
+            <button type="button" data-surface-clear="${field}" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-400 cursor-pointer">기본</button>
+          </div>
+          ${supportsGizmo ? `
+          <button type="button" data-gizmo-open="${key}" class="w-full py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-xs font-bold cursor-pointer">
+            화면에서 점으로 조정
+          </button>` : ''}
+          <details class="pt-1">
+            <summary class="text-[11px] text-zinc-400 cursor-pointer select-none">기울기 미세조정</summary>
+            <div class="mt-2 space-y-1 text-[10px] text-zinc-400">
+              <label class="flex items-center gap-2"><span class="w-12">기울기X</span><input type="range" min="-45" max="45" value="${t.skewX}" data-tf-key="${key}" data-tf-prop="skewX" class="flex-1 accent-sky-400" /><span class="w-8 text-right">${t.skewX}°</span></label>
+              <label class="flex items-center gap-2"><span class="w-12">기울기Y</span><input type="range" min="-45" max="45" value="${t.skewY}" data-tf-key="${key}" data-tf-prop="skewY" class="flex-1 accent-sky-400" /><span class="w-8 text-right">${t.skewY}°</span></label>
+            </div>
+          </details>
+        `;
+        wrap.appendChild(card);
+      });
+    }
+
+    const transformGizmoOverlay = document.getElementById('transformGizmoOverlay');
+    const gizmoBox = document.getElementById('gizmoBox');
+    const gizmoLabel = document.getElementById('gizmoLabel');
+
+    function getSurfaceBaseRect(key) {
+      if (key === 'door') return mainLocker.getBoundingClientRect();
+      if (key === 'interior') return document.getElementById('lockerInterior').getBoundingClientRect();
+      if (key === 'doorBack') {
+        const lockerRect = mainLocker.getBoundingClientRect();
+        return {
+          left: Math.max(12, lockerRect.left),
+          top: lockerRect.top,
+          width: Math.min(lockerRect.width, 320),
+          height: lockerRect.height
+        };
+      }
+      return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+    }
+
+    function updateGizmoBox() {
+      if (!activeGizmoKey) return;
+      const base = getSurfaceBaseRect(activeGizmoKey);
+      const t = state.surfaceTransforms[activeGizmoKey] || defaultTransform();
+      const boxW = Math.max(60, base.width * (t.scale / 100));
+      const boxH = Math.max(60, base.height * (t.scale / 100));
+      const cx = base.left + base.width / 2 + (base.width * t.x) / 100;
+      const cy = base.top + base.height / 2 + (base.height * t.y) / 100;
+
+      gizmoBox.style.width = `${boxW}px`;
+      gizmoBox.style.height = `${boxH}px`;
+      gizmoBox.style.left = `${cx - boxW / 2}px`;
+      gizmoBox.style.top = `${cy - boxH / 2}px`;
+      gizmoBox.style.transform = `rotate(${t.rotate}deg)`;
+    }
+
+    function openGizmo(key) {
+      const meta = SURFACE_META.find((m) => m.key === key);
+      if (!meta) return;
+      activeGizmoKey = key;
+      if (key === 'door') setLockerOpen(false);
+      if (key === 'interior' || key === 'doorBack') setLockerOpen(true);
+
+      adminDrawer.classList.remove('open');
+      gizmoLabel.textContent = meta.label;
+      transformGizmoOverlay.classList.add('active');
+      setTimeout(updateGizmoBox, 60);
+    }
+
+    function closeGizmo() {
+      activeGizmoKey = null;
+      transformGizmoOverlay.classList.remove('active');
+    }
+
+    document.getElementById('gizmoDoneBtn').addEventListener('click', closeGizmo);
+    document.getElementById('gizmoResetBtn').addEventListener('click', () => {
+      if (!activeGizmoKey) return;
+      state.surfaceTransforms[activeGizmoKey] = defaultTransform();
+      const meta = SURFACE_META.find((m) => m.key === activeGizmoKey);
+      if (meta) applyTransform(document.getElementById(meta.elId), activeGizmoKey);
+      saveState();
+      updateGizmoBox();
+    });
+
+    let gizmoAction = null;
+    gizmoBox.addEventListener('pointerdown', (e) => {
+      if (!activeGizmoKey) return;
+      e.stopPropagation();
+      isInteracting = true;
+      const handle = e.target.getAttribute('data-gizmo-handle');
+      const base = getSurfaceBaseRect(activeGizmoKey);
+      const t = state.surfaceTransforms[activeGizmoKey];
+      const cx = base.left + base.width / 2 + (base.width * t.x) / 100;
+      const cy = base.top + base.height / 2 + (base.height * t.y) / 100;
+
+      gizmoAction = {
+        mode: handle === 'rot' ? 'rotate' : handle ? 'scale' : 'move',
+        startX: e.clientX,
+        startY: e.clientY,
+        origX: t.x,
+        origY: t.y,
+        origScale: t.scale,
+        origRotate: t.rotate,
+        cx,
+        cy,
+        startDist: Math.max(10, Math.hypot(e.clientX - cx, e.clientY - cy)),
+        startAngle: Math.atan2(e.clientY - cy, e.clientX - cx)
+      };
+      gizmoBox.setPointerCapture(e.pointerId);
+    });
+
+    gizmoBox.addEventListener('pointermove', (e) => {
+      if (!gizmoAction || !activeGizmoKey) return;
+      const base = getSurfaceBaseRect(activeGizmoKey);
+      const t = state.surfaceTransforms[activeGizmoKey];
+      const meta = SURFACE_META.find((m) => m.key === activeGizmoKey);
+
+      if (gizmoAction.mode === 'move') {
+        t.x = Math.max(-80, Math.min(80, gizmoAction.origX + ((e.clientX - gizmoAction.startX) / base.width) * 100));
+        t.y = Math.max(-80, Math.min(80, gizmoAction.origY + ((e.clientY - gizmoAction.startY) / base.height) * 100));
+      } else if (gizmoAction.mode === 'scale') {
+        const dist = Math.hypot(e.clientX - gizmoAction.cx, e.clientY - gizmoAction.cy);
+        t.scale = Math.max(30, Math.min(300, gizmoAction.origScale * (dist / gizmoAction.startDist)));
+      } else if (gizmoAction.mode === 'rotate') {
+        const angle = Math.atan2(e.clientY - gizmoAction.cy, e.clientX - gizmoAction.cx);
+        const deg = ((angle - gizmoAction.startAngle) * 180) / Math.PI;
+        t.rotate = Math.max(-180, Math.min(180, gizmoAction.origRotate + deg));
+      }
+
+      if (meta) applyTransform(document.getElementById(meta.elId), activeGizmoKey);
+      updateGizmoBox();
+    });
+
+    gizmoBox.addEventListener('pointerup', () => {
+      if (gizmoAction) {
+        gizmoAction = null;
+        isInteracting = false;
+        saveState();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (activeGizmoKey) updateGizmoBox();
+    });
+
+    document.getElementById('surfaceControlsContainer').addEventListener('change', (e) => {
+      const field = e.target.getAttribute('data-surface-file');
+      if (field && e.target.files[0]) {
+        readFileAsDataURL(e.target.files[0], (url) => {
+          state[field] = url;
+          saveState();
+          renderAll();
+        });
+      }
+    });
+
+    document.getElementById('surfaceControlsContainer').addEventListener('input', (e) => {
+      const key = e.target.getAttribute('data-tf-key');
+      const prop = e.target.getAttribute('data-tf-prop');
+      if (!key || !prop) return;
+      const val = Number(e.target.value);
+      state.surfaceTransforms[key][prop] = val;
+      if (e.target.nextElementSibling) e.target.nextElementSibling.textContent = `${val}°`;
+      const meta = SURFACE_META.find((m) => m.key === key);
+      if (meta) applyTransform(document.getElementById(meta.elId), key);
+      saveState();
+    });
+
+    document.getElementById('surfaceControlsContainer').addEventListener('click', (e) => {
+      const gKey = e.target.getAttribute('data-gizmo-open');
+      if (gKey) {
+        openGizmo(gKey);
+        return;
+      }
+      const clr = e.target.getAttribute('data-surface-clear');
+      if (clr) {
+        state[clr] = null;
+        saveState();
+        renderAll();
+      }
+      const rst = e.target.getAttribute('data-tf-reset');
+      if (rst) {
+        state.surfaceTransforms[rst] = defaultTransform();
+        saveState();
+        renderAll();
+      }
+    });
+
+    document.getElementById('coatZoomImgInput').addEventListener('change', (e) => {
+      readFileAsDataURL(e.target.files[0], (u) => { state.coatZoomImg = u; saveState(); renderAll(); });
+    });
+    document.getElementById('phoneImgInput').addEventListener('change', (e) => {
+      readFileAsDataURL(e.target.files[0], (u) => { state.pockets.phoneImg = u; saveState(); renderAll(); });
+    });
+    document.getElementById('walletImgInput').addEventListener('change', (e) => {
+      readFileAsDataURL(e.target.files[0], (u) => { state.pockets.walletImg = u; saveState(); renderAll(); });
+    });
+    document.getElementById('noteImgInput').addEventListener('change', (e) => {
+      readFileAsDataURL(e.target.files[0], (u) => { state.pockets.noteImg = u; saveState(); renderAll(); });
+    });
+    document.getElementById('phoneUrlInput').addEventListener('input', (e) => {
+      state.pockets.phoneUrl = e.target.value.trim();
+      saveState();
+    });
+    document.getElementById('walletTextInput').addEventListener('input', (e) => {
+      state.pockets.walletText = e.target.value;
+      saveState();
+    });
+
+    document.getElementById('togglePocketEditBtn').addEventListener('click', () => {
+      isPocketEditMode = !isPocketEditMode;
+      pocketOverlay.classList.add('active');
+      applyPocketHotspots();
+    });
+
+    [leftPocketZone, rightPocketZone].forEach((zone) => {
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let origX = 0;
+      let origY = 0;
+      const side = zone.dataset.pocket;
+
+      zone.addEventListener('pointerdown', (e) => {
+        if (!isPocketEditMode) return;
+        e.stopPropagation();
+        dragging = true;
+        isInteracting = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        origX = state.pocketHotspots[side].x;
+        origY = state.pocketHotspots[side].y;
+        zone.setPointerCapture(e.pointerId);
+      });
+
+      zone.addEventListener('pointermove', (e) => {
+        if (!dragging || !isPocketEditMode) return;
+        const rect = document.getElementById('pocketFrame').getBoundingClientRect();
+        state.pocketHotspots[side].x = Math.max(0, Math.min(80, origX + ((e.clientX - startX) / rect.width) * 100));
+        state.pocketHotspots[side].y = Math.max(0, Math.min(80, origY + ((e.clientY - startY) / rect.height) * 100));
+        applyPocketHotspots();
+      });
+
+      zone.addEventListener('pointerup', () => {
+        if (dragging) {
+          dragging = false;
+          isInteracting = false;
+          saveState();
+        }
+      });
+    });
+
+    function enterAdminMode() {
+      isAdmin = true;
+      adminEnterBtn.classList.add('hidden');
+      adminExitBtn.classList.remove('hidden');
+      toggleDragBtn.classList.remove('hidden');
+      openDrawerBtn.classList.remove('hidden');
+      adminDrawer.classList.add('open');
+    }
+
+    function exitAdminMode() {
+      isAdmin = false;
+      isDragMode = false;
+      isPocketEditMode = false;
+      isInteracting = false;
+      selectedItemId = null;
+      closeGizmo();
+      adminDrawer.classList.remove('open');
+      adminExitBtn.classList.add('hidden');
+      toggleDragBtn.classList.add('hidden');
+      openDrawerBtn.classList.add('hidden');
+      adminEnterBtn.classList.remove('hidden');
+      selectedPropBar.classList.add('hidden');
+      toggleDragBtn.textContent = '위치 이동 OFF';
+      toggleDragBtn.classList.remove('active');
+      applyPocketHotspots();
+      renderProps();
+    }
+
+    function verifyAdminPassword() {
+      if (authInput.value === ADMIN_PASSWORD) {
+        authBackdrop.classList.remove('active');
+        enterAdminMode();
+      } else {
+        authInput.value = '';
+        authInput.classList.add('border-red-500');
+        setTimeout(() => authInput.classList.remove('border-red-500'), 400);
+      }
+    }
+
+    adminEnterBtn.addEventListener('click', () => {
+      authInput.value = '';
+      authBackdrop.classList.add('active');
+      setTimeout(() => authInput.focus(), 30);
+    });
+
+    authBackdrop.addEventListener('click', (e) => {
+      if (e.target === authBackdrop) authBackdrop.classList.remove('active');
+    });
+
+    authInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') verifyAdminPassword();
+    });
+
+    authConfirmBtn.addEventListener('click', verifyAdminPassword);
+
+    adminExitBtn.addEventListener('click', exitAdminMode);
+    openDrawerBtn.addEventListener('click', () => adminDrawer.classList.toggle('open'));
+    closeDrawerBtn.addEventListener('click', () => adminDrawer.classList.remove('open'));
+    toggleDragBtn.addEventListener('click', () => {
+      isDragMode = !isDragMode;
+      toggleDragBtn.textContent = isDragMode ? '위치 이동 ON' : '위치 이동 OFF';
+      toggleDragBtn.classList.toggle('active', isDragMode);
+      if (!isDragMode) selectedItemId = null;
+      updateSelectedBar();
+      renderProps();
+    });
+
+    exitAdminMode();
+    renderAll();
+    bindCloudSync();
+  </script>
+</body>
+</html>
