@@ -42,6 +42,11 @@
       overflow: hidden;
       perspective: 1800px;
     }
+    .locker-stage.scroll-open {
+      overflow-y: auto;
+      align-items: flex-start;
+      -webkit-overflow-scrolling: touch;
+    }
 
     .top-controls {
       position: fixed;
@@ -92,6 +97,8 @@
       background: #000000;
       border-color: #000000;
       box-shadow: none;
+      height: auto;
+      min-height: 100dvh;
     }
 
     .locker-interior {
@@ -103,6 +110,9 @@
     }
     .main-locker.open .locker-interior {
       background: #000000;
+      min-height: 100dvh;
+      height: auto;
+      overflow: visible;
     }
 
     .surface-custom-img {
@@ -145,15 +155,56 @@
     }
 
     .free-props-layer {
+      position: relative;
+      width: 100%;
+      min-height: 100dvh;
+      z-index: 5;
+      padding: 64px 18px 110px;
+    }
+    .main-locker:not(.open) .free-props-layer {
       position: absolute;
       inset: 0;
-      z-index: 5;
+      min-height: 100%;
+      padding: 0;
       overflow: hidden;
     }
 
+    .prop-rows-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      width: 100%;
+    }
+
+    .prop-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: center;
+      min-height: 150px;
+    }
+
+    .prop-cell {
+      position: relative;
+      min-height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+    }
+    .prop-cell.picker-slot {
+      border: 1px dashed rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.05);
+      cursor: pointer;
+    }
+    .prop-cell.picker-slot.selected-slot {
+      border: 2px solid #fbbf24;
+      background: rgba(251, 191, 36, 0.16);
+    }
+
     .prop-item {
-      position: absolute;
-      transform: translate(-50%, -50%) rotate(var(--prop-rotate, 0deg));
+      position: relative;
+      transform: rotate(var(--prop-rotate, 0deg));
       transform-origin: center center;
       background: transparent;
       border: none;
@@ -161,6 +212,11 @@
       cursor: pointer;
       touch-action: none;
       transition: filter 0.2s ease;
+      max-width: 100%;
+    }
+    .main-locker:not(.open) .prop-item {
+      position: absolute;
+      transform: translate(-50%, -50%) rotate(var(--prop-rotate, 0deg));
     }
     .prop-item img {
       display: block;
@@ -475,7 +531,7 @@
   </style>
 </head>
 <body>
-  <div class="locker-stage">
+  <div class="locker-stage" id="lockerStage">
     <div class="top-controls">
       <button id="closeLockerBtn" type="button" class="subtle-btn hidden">문 닫기</button>
       <button id="toggleDragBtn" type="button" class="subtle-btn hidden">위치 이동 OFF</button>
@@ -617,6 +673,13 @@
     <div class="flex-1 overflow-y-auto p-4 space-y-4">
       <div id="tab-items" class="tab-panel space-y-3">
         <button id="addItemBtn" type="button" class="w-full py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-bold cursor-pointer">+ 소지품 추가</button>
+        <div id="slotPickerBox" class="hidden p-3 rounded-2xl bg-zinc-950 border border-amber-500/40 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-amber-200">배치할 줄/칸 선택 (가로 최대 2칸)</span>
+            <button id="cancelSlotPickerBtn" type="button" class="text-[11px] text-zinc-400 hover:text-zinc-200 cursor-pointer">취소</button>
+          </div>
+          <div id="slotPickerRows" class="space-y-2"></div>
+        </div>
         <div id="adminItemList" class="space-y-3"></div>
       </div>
 
@@ -715,14 +778,19 @@
       },
       pocketHotspots: { left: { x: 8, y: 38, w: 36, h: 44 }, right: { x: 56, y: 38, w: 36, h: 44 } },
       pockets: { phoneImg: null, phoneUrl: '', walletImg: null, walletText: '학생증과 접힌 영수증이 들어 있다.', noteImg: null },
-      items: [{ id: 'coat-main', name: '외투', shelf: 'mid', x: 50, y: 48, width: 64, rotate: 0, z: 10, img: defaultSVGs.coat, actionType: 'pocket_zoom', payload: '', isCoat: true }]
+      items: [{ id: 'coat-main', name: '외투', shelf: 'mid', row: 0, slot: 0, x: 50, y: 48, width: 64, rotate: 0, z: 10, img: defaultSVGs.coat, actionType: 'pocket_zoom', payload: '', isCoat: true }]
     };
 
     function normalizeState(parsed) {
       const base = JSON.parse(JSON.stringify(defaultState));
       if (!parsed || typeof parsed !== 'object') return base;
       const rawItems = Array.isArray(parsed.items) && parsed.items.length ? parsed.items : base.items;
-      const items = rawItems.map((it) => ({ ...it, rotate: Number(it?.rotate || 0) }));
+      const items = rawItems.map((it, idx) => ({
+        ...it,
+        row: Number.isFinite(Number(it?.row)) ? Math.max(0, Number(it.row)) : Math.floor(idx / 2),
+        slot: (it?.slot === 1 || it?.slot === '1') ? 1 : 0,
+        rotate: Number(it?.rotate || 0)
+      }));
       return {
         ...base, ...parsed,
         surfaceTransforms: { ...base.surfaceTransforms, ...(parsed.surfaceTransforms || {}) },
@@ -742,7 +810,7 @@
     }
 
     let state = loadState();
-    let isAdmin = false, isDragMode = false, isPocketEditMode = false, isInteracting = false;
+    let isAdmin = false, isDragMode = false, isPocketEditMode = false, isInteracting = false, isSlotPickerOpen = false;
     let selectedItemId = null, activeGizmoKey = null, audioCtx = null, saveTimer = null;
 
     async function pushCloudNow() {
@@ -835,6 +903,7 @@
       reader.readAsDataURL(file);
     }
 
+    const lockerStage = document.getElementById('lockerStage');
     const mainLocker = document.getElementById('mainLocker');
     const lockerDoor = document.getElementById('lockerDoor');
     const closeLockerBtn = document.getElementById('closeLockerBtn');
@@ -852,6 +921,7 @@
 
     function setLockerOpen(open) {
       mainLocker.classList.toggle('open', open);
+      lockerStage.classList.toggle('scroll-open', open);
       closeLockerBtn.classList.toggle('hidden', !open);
       playLockerSound(open);
     }
@@ -897,53 +967,165 @@
       rightPocketZone.classList.toggle('editing', isPocketEditMode);
     }
 
+    function createPropButton(item) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'prop-item';
+      btn.dataset.propId = item.id;
+      Object.assign(btn.style, {
+        width: `${Math.min(100, Math.max(20, Number(item.width || 60)))}%`,
+        zIndex: String(item.z || 10),
+        '--prop-rotate': `${Number(item.rotate || 0)}deg`
+      });
+      if (!mainLocker.classList.contains('open')) {
+        btn.style.left = `${item.x}%`;
+        btn.style.top = `${item.y}%`;
+      }
+      if (isDragMode) btn.classList.add('dragging-active');
+      if (isDragMode && selectedItemId === item.id) btn.classList.add('selected-prop');
+
+      const img = document.createElement('img');
+      img.src = item.img || defaultSVGs.coat;
+      img.alt = item.name;
+      btn.appendChild(img);
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (isDragMode) { selectedItemId = item.id; updateSelectedBar(); renderPropsSelection(); return; }
+        if (item.actionType === 'pocket_zoom') pocketOverlay.classList.add('active');
+        else if (item.actionType === 'url' && item.payload) window.location.href = item.payload;
+        else if (item.actionType === 'image') openDialogue({ speaker: item.name, img: item.payload || item.img });
+        else openDialogue({ speaker: item.name, text: item.payload || '' });
+      });
+      return btn;
+    }
+
+    function renderSlotPicker() {
+      const box = document.getElementById('slotPickerBox');
+      const rowsWrap = document.getElementById('slotPickerRows');
+      box.classList.toggle('hidden', !isSlotPickerOpen);
+      if (!isSlotPickerOpen) return;
+
+      const maxRow = Math.max(1, ...state.items.map((i) => Number(i.row || 0) + 1));
+      rowsWrap.innerHTML = '';
+
+      for (let r = 0; r <= maxRow; r++) {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'grid grid-cols-2 gap-2';
+        for (let s = 0; s < 2; s++) {
+          const occupied = state.items.find((i) => Number(i.row || 0) === r && (i.slot === 1 ? 1 : 0) === s);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `py-2 px-2 rounded-xl border text-[11px] truncate cursor-pointer ${occupied ? 'bg-zinc-900 border-zinc-700 text-zinc-400' : 'bg-amber-500/15 border-amber-500/40 text-amber-200 hover:bg-amber-500/25'}`;
+          btn.textContent = occupied ? `${r + 1}줄 ${s === 0 ? '좌' : '우'} · ${occupied.name}` : `${r + 1}줄 ${s === 0 ? '좌' : '우'} (비어 있음)`;
+          btn.addEventListener('click', () => {
+            state.items.push({
+              id: 'item-' + Date.now(),
+              name: '새 소지품',
+              shelf: 'top',
+              row: r,
+              slot: s,
+              x: s === 0 ? 25 : 75,
+              y: 25,
+              width: 85,
+              rotate: 0,
+              z: state.items.length + 10,
+              img: '',
+              actionType: 'text',
+              payload: '여기에 서사를 적어주세요.',
+              isCoat: false
+            });
+            isSlotPickerOpen = false;
+            saveState(true);
+            renderAll();
+          });
+          rowDiv.appendChild(btn);
+        }
+        rowsWrap.appendChild(rowDiv);
+      }
+    }
+
     function renderProps() {
       freePropsLayer.innerHTML = '';
-      state.items.forEach((item) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'prop-item';
-        btn.dataset.propId = item.id;
-        Object.assign(btn.style, {
-          left: `${item.x}%`,
-          top: `${item.y}%`,
-          width: `${item.width}%`,
-          zIndex: String(item.z || 10),
-          '--prop-rotate': `${Number(item.rotate || 0)}deg`
-        });
-        if (isDragMode) btn.classList.add('dragging-active');
-        if (isDragMode && selectedItemId === item.id) btn.classList.add('selected-prop');
+      const grid = document.createElement('div');
+      grid.className = 'prop-rows-grid';
 
-        const img = document.createElement('img');
-        img.src = item.img || defaultSVGs.coat;
-        img.alt = item.name;
-        btn.appendChild(img);
+      const maxRow = Math.max(0, ...state.items.map((i) => Number(i.row || 0))) + (isSlotPickerOpen ? 1 : 0);
+      for (let r = 0; r <= maxRow; r++) {
+        const rowItems = state.items.filter((i) => Number(i.row || 0) === r);
+        if (!rowItems.length && !isSlotPickerOpen) continue;
 
-        let dragging = false, startX = 0, startY = 0, origX = item.x, origY = item.y;
-        btn.addEventListener('pointerdown', (e) => {
-          if (!isDragMode) return;
-          e.stopPropagation(); dragging = true; isInteracting = true; selectedItemId = item.id;
-          startX = e.clientX; startY = e.clientY; origX = item.x; origY = item.y;
-          btn.setPointerCapture(e.pointerId); updateSelectedBar(); renderPropsSelection();
-        });
-        btn.addEventListener('pointermove', (e) => {
-          if (!dragging || !isDragMode) return;
-          const rect = freePropsLayer.getBoundingClientRect();
-          item.x = Math.max(0, Math.min(100, origX + ((e.clientX - startX) / rect.width) * 100));
-          item.y = Math.max(0, Math.min(100, origY + ((e.clientY - startY) / rect.height) * 100));
-          btn.style.left = `${item.x}%`; btn.style.top = `${item.y}%`;
-        });
-        btn.addEventListener('pointerup', () => { if (dragging) { dragging = false; isInteracting = false; saveState(); } });
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (isDragMode) { selectedItemId = item.id; updateSelectedBar(); renderPropsSelection(); return; }
-          if (item.actionType === 'pocket_zoom') pocketOverlay.classList.add('active');
-          else if (item.actionType === 'url' && item.payload) window.location.href = item.payload;
-          else if (item.actionType === 'image') openDialogue({ speaker: item.name, img: item.payload || item.img });
-          else openDialogue({ speaker: item.name, text: item.payload || '' });
-        });
-        freePropsLayer.appendChild(btn);
-      });
+        const rowEl = document.createElement('div');
+        rowEl.className = 'prop-row';
+
+        for (let s = 0; s < 2; s++) {
+          const cell = document.createElement('div');
+          cell.className = 'prop-cell';
+          const item = rowItems.find((i) => (i.slot === 1 ? 1 : 0) === s);
+
+          if (isSlotPickerOpen && !item) {
+            cell.classList.add('picker-slot');
+            cell.innerHTML = `<span class="text-[11px] text-amber-200/80">${r + 1}줄 ${s === 0 ? '좌' : '우'}</span>`;
+            cell.addEventListener('click', (e) => {
+              e.stopPropagation();
+              state.items.push({
+                id: 'item-' + Date.now(),
+                name: '새 소지품',
+                shelf: 'top',
+                row: r,
+                slot: s,
+                x: s === 0 ? 25 : 75,
+                y: 25,
+                width: 85,
+                rotate: 0,
+                z: state.items.length + 10,
+                img: '',
+                actionType: 'text',
+                payload: '여기에 서사를 적어주세요.',
+                isCoat: false
+              });
+              isSlotPickerOpen = false;
+              saveState(true);
+              renderAll();
+            });
+          } else if (item) {
+            const btn = createPropButton(item);
+            if (isDragMode) {
+              let dragging = false, startX = 0, startY = 0;
+              btn.addEventListener('pointerdown', (e) => {
+                e.stopPropagation();
+                dragging = true;
+                isInteracting = true;
+                selectedItemId = item.id;
+                startX = e.clientX;
+                startY = e.clientY;
+                btn.setPointerCapture(e.pointerId);
+                updateSelectedBar();
+                renderPropsSelection();
+              });
+              btn.addEventListener('pointerup', (e) => {
+                if (!dragging) return;
+                dragging = false;
+                isInteracting = false;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                if (Math.abs(dx) > 45) {
+                  item.slot = dx > 0 ? 1 : 0;
+                }
+                if (Math.abs(dy) > 65) {
+                  item.row = Math.max(0, Number(item.row || 0) + (dy > 0 ? 1 : -1));
+                }
+                saveState(true);
+                renderAll();
+              });
+            }
+            cell.appendChild(btn);
+          }
+          rowEl.appendChild(cell);
+        }
+        grid.appendChild(rowEl);
+      }
+      freePropsLayer.appendChild(grid);
     }
 
     function renderPropsSelection() {
@@ -1049,6 +1231,7 @@
         renderAdminItems();
         renderSurfaceControls();
       }
+      renderSlotPicker();
       renderProps();
       applyPocketHotspots();
     }
@@ -1069,6 +1252,8 @@
         card.className = 'p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5';
         const urlVal = item.img && item.img.startsWith('http') ? item.img : '';
         const rotVal = Number(item.rotate || 0);
+        const rowVal = Number(item.row || 0);
+        const slotVal = item.slot === 1 ? 1 : 0;
         card.innerHTML = `
           <div class="flex items-center gap-2">
             <input type="text" value="${item.name}" data-idx="${idx}" data-field="name" class="flex-1 bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100" />
@@ -1079,11 +1264,15 @@
             파일로 이미지 교체
             <input type="file" accept="image/*" data-upload-idx="${idx}" class="hidden" />
           </label>
-          <select data-idx="${idx}" data-field="shelf" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100">
-            <option value="top" ${item.shelf === 'top' ? 'selected' : ''}>윗칸</option>
-            <option value="mid" ${item.shelf === 'mid' ? 'selected' : ''}>중간 칸</option>
-            <option value="bot" ${item.shelf === 'bot' ? 'selected' : ''}>아랫칸</option>
-          </select>
+          <div class="grid grid-cols-2 gap-2">
+            <select data-idx="${idx}" data-field="row" class="bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100">
+              ${[0,1,2,3,4,5,6,7].map((r) => `<option value="${r}" ${rowVal === r ? 'selected' : ''}>${r + 1}번째 줄</option>`).join('')}
+            </select>
+            <select data-idx="${idx}" data-field="slot" class="bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100">
+              <option value="0" ${slotVal === 0 ? 'selected' : ''}>왼쪽 칸</option>
+              <option value="1" ${slotVal === 1 ? 'selected' : ''}>오른쪽 칸</option>
+            </select>
+          </div>
           <select data-idx="${idx}" data-field="actionType" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100">
             <option value="text" ${item.actionType === 'text' ? 'selected' : ''}>텍스트 띄우기 (대사창)</option>
             <option value="image" ${item.actionType === 'image' ? 'selected' : ''}>이미지 띄우기</option>
@@ -1107,8 +1296,13 @@
     }
 
     document.getElementById('addItemBtn').addEventListener('click', () => {
-      state.items.push({ id: 'item-' + Date.now(), name: '새 소지품', shelf: 'top', x: 50, y: 25, width: 30, rotate: 0, z: state.items.length + 10, img: '', actionType: 'text', payload: '여기에 서사를 적어주세요.', isCoat: false });
-      saveState(true); renderAll();
+      setLockerOpen(true);
+      isSlotPickerOpen = !isSlotPickerOpen;
+      renderAll();
+    });
+    document.getElementById('cancelSlotPickerBtn').addEventListener('click', () => {
+      isSlotPickerOpen = false;
+      renderAll();
     });
     document.getElementById('adminItemList').addEventListener('click', (e) => {
       const del = e.target.getAttribute('data-del');
@@ -1117,8 +1311,13 @@
     document.getElementById('adminItemList').addEventListener('input', (e) => {
       const idx = e.target.getAttribute('data-idx'), field = e.target.getAttribute('data-field');
       if (idx === null || !field) return;
-      const val = (field === 'width' || field === 'rotate') ? Number(e.target.value) : e.target.value;
+      const val = (field === 'width' || field === 'rotate' || field === 'row' || field === 'slot') ? Number(e.target.value) : e.target.value;
       state.items[idx][field] = val;
+      if (field === 'row' || field === 'slot') {
+        saveState(true);
+        renderProps();
+        return;
+      }
       if (field === 'width') {
         if (e.target.nextElementSibling) e.target.nextElementSibling.textContent = `${val}%`;
         const el = freePropsLayer.querySelector(`[data-prop-id="${state.items[idx].id}"]`);
@@ -1264,12 +1463,12 @@
     }
     function exitAdminMode(shouldPush = false) {
       if (shouldPush && isAdmin) saveState(true);
-      isAdmin = false; isDragMode = false; isPocketEditMode = false; isInteracting = false; selectedItemId = null;
+      isAdmin = false; isDragMode = false; isPocketEditMode = false; isInteracting = false; isSlotPickerOpen = false; selectedItemId = null;
       closeGizmo(); adminDrawer.classList.remove('open');
       [adminExitBtn, toggleDragBtn, openDrawerBtn, selectedPropBar].forEach((b) => b.classList.add('hidden'));
       adminEnterBtn.classList.remove('hidden');
       toggleDragBtn.textContent = '위치 이동 OFF'; toggleDragBtn.classList.remove('active');
-      applyPocketHotspots(); renderProps();
+      applyPocketHotspots(); renderAll();
     }
     function verifyAdminPassword() {
       if (authInput.value === ADMIN_PASSWORD) { authBackdrop.classList.remove('active'); enterAdminMode(); }
