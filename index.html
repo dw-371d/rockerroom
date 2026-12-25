@@ -644,24 +644,15 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
-    import { getAuth, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 
     const FIREBASE_DB_URL = 'https://deeiekk-default-rtdb.firebaseio.com/';
     const LOCKER_DB_PATH = 'lockers/jung_yuno';
 
     const app = initializeApp({ databaseURL: FIREBASE_DB_URL });
     const db = getDatabase(app);
-    const auth = getAuth(app);
     const lockerRef = ref(db, LOCKER_DB_PATH);
 
     window.lockerCloud = {
-      async login(email, password) {
-        const cred = await signInWithEmailAndPassword(auth, email, password);
-        return cred.user;
-      },
-      getCurrentUser() {
-        return auth.currentUser;
-      },
       async save(nextState) {
         await set(lockerRef, nextState);
       },
@@ -683,7 +674,6 @@
   </script>
 
   <script>
-    const ADMIN_EMAIL = 'Nct127@gmail.com';
     const ADMIN_PASSWORD = 'dpstlxl0507!';
     const STORAGE_KEY = 'jy_locker_final_v1';
 
@@ -731,29 +721,13 @@
     let isAdmin = false, isDragMode = false, isPocketEditMode = false, isInteracting = false;
     let selectedItemId = null, activeGizmoKey = null, audioCtx = null, saveTimer = null;
 
-    async function waitForLockerCloud(timeoutMs = 8000) {
-      if (window.lockerCloud?.login) return window.lockerCloud;
-      return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('auth-module-timeout')), timeoutMs);
-        const onReady = () => {
-          clearTimeout(timer);
-          resolve(window.lockerCloud);
-        };
-        window.addEventListener('locker-cloud-ready', onReady, { once: true });
-      });
-    }
-
     async function pushCloudNow() {
-      if (!window.lockerCloud) return;
-      if (!window.lockerCloud.getCurrentUser()) {
-        alert('로그인이 필요해요. [락커 정리]에서 비밀번호를 다시 입력해 주세요.');
-        return;
-      }
+      if (!isAdmin || !window.lockerCloud) return;
       try {
         await window.lockerCloud.save(state);
       } catch (err) {
         console.error('DB 저장 실패:', err);
-        alert(`DB 저장에 실패했어요. (${err.code || err.message || '권한 또는 용량 확인'})`);
+        alert(`DB 저장에 실패했어요. (${err.code || err.message || '규칙 또는 용량 확인'})`);
       }
     }
 
@@ -818,8 +792,7 @@
           canvas.height = height;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
-          const compressed = canvas.toDataURL('image/jpeg', 0.72);
-          cb(compressed);
+          cb(canvas.toDataURL('image/jpeg', 0.72));
         };
         img.src = reader.result;
       };
@@ -1220,34 +1193,9 @@
       toggleDragBtn.textContent = '위치 이동 OFF'; toggleDragBtn.classList.remove('active');
       applyPocketHotspots(); renderProps();
     }
-
-    let isAuthSubmitting = false;
-    async function verifyAdminPassword() {
-      if (isAuthSubmitting) return;
-      const pw = authInput.value;
-      if (pw !== ADMIN_PASSWORD) {
-        authInput.value = '';
-        authInput.classList.add('border-red-500');
-        setTimeout(() => authInput.classList.remove('border-red-500'), 400);
-        return;
-      }
-
-      isAuthSubmitting = true;
-      authConfirmBtn.disabled = true;
-      authConfirmBtn.textContent = '확인 중...';
-      try {
-        const cloud = await waitForLockerCloud();
-        await cloud.login(ADMIN_EMAIL, pw);
-        authBackdrop.classList.remove('active');
-        enterAdminMode();
-      } catch (err) {
-        console.error('Firebase 로그인 실패:', err);
-        alert(`로그인 실패: ${err.code || err.message || '계정 설정을 확인해 주세요.'}`);
-      } finally {
-        isAuthSubmitting = false;
-        authConfirmBtn.disabled = false;
-        authConfirmBtn.textContent = '확인';
-      }
+    function verifyAdminPassword() {
+      if (authInput.value === ADMIN_PASSWORD) { authBackdrop.classList.remove('active'); enterAdminMode(); }
+      else { authInput.value = ''; authInput.classList.add('border-red-500'); setTimeout(() => authInput.classList.remove('border-red-500'), 400); }
     }
 
     adminEnterBtn.addEventListener('click', () => { authInput.value = ''; authBackdrop.classList.add('active'); setTimeout(() => authInput.focus(), 30); });
