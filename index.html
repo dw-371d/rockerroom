@@ -800,6 +800,19 @@
       };
     }
 
+    function sanitizeForRTDB(value) {
+      if (value === undefined) return null;
+      if (Array.isArray(value)) return value.map(sanitizeForRTDB);
+      if (value && typeof value === 'object') {
+        const out = {};
+        Object.entries(value).forEach(([k, v]) => {
+          if (v !== undefined) out[k] = sanitizeForRTDB(v);
+        });
+        return out;
+      }
+      return value;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -811,12 +824,14 @@
 
     let state = loadState();
     let isAdmin = false, isDragMode = false, isPocketEditMode = false, isInteracting = false, isSlotPickerOpen = false;
-    let selectedItemId = null, activeGizmoKey = null, audioCtx = null, saveTimer = null;
+    let selectedItemId = null, activeGizmoKey = null, audioCtx = null, saveTimer = null, lastPushAt = 0;
 
     async function pushCloudNow() {
       if (!isAdmin || !window.lockerCloud) return;
+      const cleanState = sanitizeForRTDB(state);
+      lastPushAt = Date.now();
       try {
-        await window.lockerCloud.save(state);
+        await window.lockerCloud.save(cleanState);
       } catch (err) {
         console.error('DB 저장 실패:', err);
         alert(`DB 저장에 실패했어요. (${err.code || err.message || '규칙 또는 용량 확인'})`);
@@ -835,7 +850,7 @@
       if (!window.lockerCloud || window.lockerCloud._bound) return;
       window.lockerCloud._bound = true;
       window.lockerCloud.subscribe((remoteState) => {
-        if (isInteracting) return;
+        if (isInteracting || saveTimer || (isAdmin && Date.now() - lastPushAt < 1200)) return;
         state = normalizeState(remoteState);
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
         renderAll(true);
@@ -924,6 +939,7 @@
       lockerStage.classList.toggle('scroll-open', open);
       closeLockerBtn.classList.toggle('hidden', !open);
       playLockerSound(open);
+      renderProps();
     }
     lockerDoor.addEventListener('click', (e) => { e.stopPropagation(); setLockerOpen(!mainLocker.classList.contains('open')); });
     closeLockerBtn.addEventListener('click', (e) => { e.stopPropagation(); setLockerOpen(false); });
@@ -968,6 +984,8 @@
     }
 
     function createPropButton(item) {
+      const rotDeg = Number(item.rotate || 0);
+      const isOpen = mainLocker.classList.contains('open');
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'prop-item';
@@ -975,9 +993,10 @@
       Object.assign(btn.style, {
         width: `${Math.min(100, Math.max(20, Number(item.width || 60)))}%`,
         zIndex: String(item.z || 10),
-        '--prop-rotate': `${Number(item.rotate || 0)}deg`
+        '--prop-rotate': `${rotDeg}deg`,
+        transform: isOpen ? `rotate(${rotDeg}deg)` : `translate(-50%, -50%) rotate(${rotDeg}deg)`
       });
-      if (!mainLocker.classList.contains('open')) {
+      if (!isOpen) {
         btn.style.left = `${item.x}%`;
         btn.style.top = `${item.y}%`;
       }
@@ -1165,13 +1184,23 @@
     document.getElementById('propSizeDecBtn').addEventListener('click', () => nudgeSelectedSize(-4));
     document.getElementById('propSizeIncBtn').addEventListener('click', () => nudgeSelectedSize(4));
 
-    document.getElementById('propRotRange').addEventListener('input', (e) => {
+    const propRotRange = document.getElementById('propRotRange');
+    propRotRange.addEventListener('pointerdown', () => { isInteracting = true; });
+    propRotRange.addEventListener('pointerup', () => { isInteracting = false; saveState(true); });
+    propRotRange.addEventListener('change', () => { isInteracting = false; saveState(true); });
+    propRotRange.addEventListener('input', (e) => {
       const item = state.items.find((i) => i.id === selectedItemId);
       if (!item) return;
-      item.rotate = Number(e.target.value);
-      document.getElementById('propRotVal').textContent = `${item.rotate}°`;
+      const deg = Number(e.target.value) || 0;
+      item.rotate = deg;
+      document.getElementById('propRotVal').textContent = `${deg}°`;
       const el = freePropsLayer.querySelector(`[data-prop-id="${item.id}"]`);
-      if (el) el.style.setProperty('--prop-rotate', `${item.rotate}deg`);
+      if (el) {
+        el.style.setProperty('--prop-rotate', `${deg}deg`);
+        el.style.transform = mainLocker.classList.contains('open')
+          ? `rotate(${deg}deg)`
+          : `translate(-50%, -50%) rotate(${deg}deg)`;
+      }
       saveState();
     });
     function nudgeSelectedRotate(delta) {
@@ -1181,8 +1210,13 @@
       item.rotate = next;
       updateSelectedBar();
       const el = freePropsLayer.querySelector(`[data-prop-id="${item.id}"]`);
-      if (el) el.style.setProperty('--prop-rotate', `${next}deg`);
-      saveState();
+      if (el) {
+        el.style.setProperty('--prop-rotate', `${next}deg`);
+        el.style.transform = mainLocker.classList.contains('open')
+          ? `rotate(${next}deg)`
+          : `translate(-50%, -50%) rotate(${next}deg)`;
+      }
+      saveState(true);
     }
     document.getElementById('propRotDecBtn').addEventListener('click', () => nudgeSelectedRotate(-5));
     document.getElementById('propRotIncBtn').addEventListener('click', () => nudgeSelectedRotate(5));
@@ -1304,11 +1338,23 @@
       isSlotPickerOpen = false;
       renderAll();
     });
-    document.getElementById('adminItemList').addEventListener('click', (e) => {
+    const adminItemList = document.getElementById('adminItemList');
+    adminItemList.addEventListener('pointerdown', (e) => {
+      if (e.target.dataset.field === 'rotate') isInteracting = true;
+    });
+    adminItemList.addEventListener('pointerup', (e) => {
+      if (e.target.dataset.field === 'rotate') { isInteracting = false; saveState(true); }
+    });
+    adminItemList.addEventListener('change', (e) => {
+      if (e.target.dataset.field === 'rotate') { isInteracting = false; saveState(true); return; }
+      const uIdx = e.target.getAttribute('data-upload-idx');
+      if (uIdx !== null && e.target.files[0]) readFileAsDataURL(e.target.files[0], (url) => { state.items[uIdx].img = url; saveState(true); renderAll(); });
+    });
+    adminItemList.addEventListener('click', (e) => {
       const del = e.target.getAttribute('data-del');
       if (del !== null) { state.items.splice(Number(del), 1); saveState(true); renderAll(); }
     });
-    document.getElementById('adminItemList').addEventListener('input', (e) => {
+    adminItemList.addEventListener('input', (e) => {
       const idx = e.target.getAttribute('data-idx'), field = e.target.getAttribute('data-field');
       if (idx === null || !field) return;
       const val = (field === 'width' || field === 'rotate' || field === 'row' || field === 'slot') ? Number(e.target.value) : e.target.value;
@@ -1325,16 +1371,17 @@
       } else if (field === 'rotate') {
         if (e.target.nextElementSibling) e.target.nextElementSibling.textContent = `${val}°`;
         const el = freePropsLayer.querySelector(`[data-prop-id="${state.items[idx].id}"]`);
-        if (el) el.style.setProperty('--prop-rotate', `${val}deg`);
+        if (el) {
+          el.style.setProperty('--prop-rotate', `${val}deg`);
+          el.style.transform = mainLocker.classList.contains('open')
+            ? `rotate(${val}deg)`
+            : `translate(-50%, -50%) rotate(${val}deg)`;
+        }
       } else if (field === 'img') {
         const el = freePropsLayer.querySelector(`[data-prop-id="${state.items[idx].id}"] img`);
         if (el && val) el.src = val;
       }
       saveState();
-    });
-    document.getElementById('adminItemList').addEventListener('change', (e) => {
-      const uIdx = e.target.getAttribute('data-upload-idx');
-      if (uIdx !== null && e.target.files[0]) readFileAsDataURL(e.target.files[0], (url) => { state.items[uIdx].img = url; saveState(true); renderAll(); });
     });
 
     const SURFACE_META = [
